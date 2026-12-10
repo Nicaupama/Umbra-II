@@ -1,0 +1,93 @@
+name: build
+on:
+  push: { tags: ['v*'] }
+  workflow_dispatch:
+permissions: { contents: write }
+env: { GH_TOKEN: '${{ github.token }}' }
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Moteur llama.cpp (Windows)
+        run: |
+          mkdir -p bin
+          gh release download -R ggml-org/llama.cpp -p "*bin-win-cpu-x64*.zip" -D tmp
+          7z x tmp/*.zip -otmp/x -y
+          find tmp/x -type f \( -name "*.exe" -o -name "*.dll" \) -exec cp {} bin/ \;
+      - run: npm install
+      - run: npx electron-builder --win nsis --publish never
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/umbra-ii-setup.exe }
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Moteur llama.cpp (Linux)
+        run: |
+          mkdir -p bin
+          gh release download -R ggml-org/llama.cpp -p "*bin-ubuntu-x64*" -D tmp
+          mkdir -p tmp/x
+          for f in tmp/*; do case "$f" in *.zip) unzip -oq "$f" -d tmp/x;; *.tar.gz) tar xzf "$f" -C tmp/x;; esac; done
+          find tmp/x -type f \( -name "llama-server" -o -name "*.so*" \) -exec cp -P {} bin/ \;
+          chmod +x bin/llama-server
+      - run: npm install
+      - run: npx electron-builder --linux AppImage --publish never
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: dist/umbra-ii.AppImage }
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Moteur llama.cpp pour Android (arm64)
+        run: |
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp
+          cmake -S llama.cpp -B lb -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_OPENMP=OFF -DGGML_NATIVE=OFF \
+            -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=ON
+          cmake --build lb --target llama-server -j4
+      - name: Projet Android (Capacitor)
+        run: |
+          npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          cp catalog.json app/catalog.json
+          npx cap add android
+          J=android/app/src/main/java/org/umbra/ii; mkdir -p $J
+          cp android-plugin/*.java $J/
+          find android/app/src/main/java -name MainActivity.java ! -path "*/org/umbra/ii/*" -delete
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          cp lb/bin/llama-server android/app/src/main/jniLibs/arm64-v8a/libllama_server.so
+          sed -i 's/<application/<application android:usesCleartextTraffic="true" android:extractNativeLibs="true"/' android/app/src/main/AndroidManifest.xml
+          printf '\nandroid { packagingOptions { jniLibs { useLegacyPackaging = true } } }\n' >> android/app/build.gradle
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for s in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=android/app/src/main/res/mipmap-${s%%:*}; n=${s##*:}
+            for f in ic_launcher ic_launcher_round ic_launcher_foreground; do convert build/icon.png -resize ${n}x${n} $d/$f.png; done
+          done
+          npx cap sync android
+      - name: APK
+        run: cd android && ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../umbra-ii.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: umbra-ii.apk }
+
+  release:
+    needs: [windows, linux, android]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with: { files: out/* }
