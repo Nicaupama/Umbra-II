@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Umbra II</title><link rel="icon" href="logo.svg">
+<style>
+:root{--bg:#060d10;--p:#0a161b;--p2:#0f1e24;--ln:#16282f;--tx:#cfe3e0;--dim:#5f7a80;--ac:#1de9b6;--ok:#1de9b6;--er:#ff6b7a;--mono:ui-monospace,"JetBrains Mono",Consolas,monospace}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font:14px/1.6 system-ui,"Segoe UI",sans-serif;display:flex;overflow:hidden}
+aside{width:260px;background:var(--p);border-right:1px solid var(--ln);display:flex;flex-direction:column;flex-shrink:0;transition:.2s}
+.brand{padding:18px;font:600 13px var(--mono);letter-spacing:.25em;color:var(--ac)}
+.brand small{display:block;color:var(--dim);letter-spacing:.1em;font-weight:400;margin-top:2px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--ln);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--ac);color:#fff}
+#list{flex:1;overflow:auto;padding:8px}
+.it{display:flex;justify-content:space-between;gap:6px;padding:9px 10px;border-radius:8px;cursor:pointer;color:var(--dim);font-size:13px}
+.it span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it:hover{background:var(--p2)}.it.on{background:var(--p2);color:#fff;box-shadow:inset 2px 0 var(--ac)}
+.it b{opacity:0;font-weight:400}.it:hover b{opacity:1;color:var(--er)}
+.foot{padding:12px;border-top:1px solid var(--ln);display:flex;gap:8px}.foot button{flex:1;font-size:12px}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{height:52px;border-bottom:1px solid var(--ln);display:flex;align-items:center;gap:12px;padding:0 16px}
+header .t{flex:1;font:12px var(--mono);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#menu{display:none}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--er);box-shadow:0 0 8px currentColor;color:var(--er)}.dot.ok{background:var(--ok);color:var(--ok)}
+#msgs{flex:1;overflow:auto;padding:24px 16px}
+.w{max-width:760px;margin:0 auto}
+.m{margin-bottom:22px}.m .r{font:11px var(--mono);letter-spacing:.15em;color:var(--dim);margin-bottom:4px;text-transform:uppercase}
+.m.a .r{color:var(--ac)}.m .c{white-space:pre-wrap;word-wrap:break-word}
+pre{background:var(--p);border:1px solid var(--ln);border-radius:8px;padding:12px;overflow:auto;font:12.5px var(--mono);margin:8px 0;white-space:pre}
+code{font-family:var(--mono);background:var(--p2);padding:1px 5px;border-radius:4px;font-size:.9em}pre code{background:none;padding:0}
+.empty{text-align:center;margin-top:18vh;color:var(--dim)}.empty h1{font:300 28px var(--mono);letter-spacing:.4em;color:var(--tx);margin-bottom:8px}
+form{padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.box{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:flex-end;background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:8px}
+.box:focus-within{border-color:var(--ac)}
+textarea{flex:1;background:none;border:0;outline:0;color:var(--tx);font:inherit;resize:none;max-height:180px;padding:6px 8px}
+#send{background:var(--ac);color:#06100f;border:0;font-weight:600}
+dialog{margin:auto;background:var(--p);color:var(--tx);border:1px solid var(--ln);border-radius:14px;padding:22px;width:min(520px,92vw);max-height:90vh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h2{font:600 12px var(--mono);letter-spacing:.2em;color:var(--ac);margin:0 0 14px}
+label{display:block;font:11px var(--mono);color:var(--dim);margin:12px 0 4px;letter-spacing:.1em}
+input,select,dialog textarea{width:100%;background:var(--bg);border:1px solid var(--ln);border-radius:8px;color:var(--tx);padding:8px 10px;font:inherit}
+.row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1}.hint{font-size:12px;color:var(--dim);margin-top:6px}
+progress{width:100%;height:4px;margin-top:8px;accent-color:var(--ac)}
+@media(max-width:760px){aside{position:fixed;inset:0 auto 0 0;z-index:5;transform:translateX(-100%)}aside.open{transform:none}#menu{display:block}}
+.lg{width:26px;height:26px}.empty .lg{width:110px;height:110px;margin-bottom:20px}</style></head><body><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#34ffd2"/><stop offset="1" stop-color="#00b08a"/></linearGradient></defs><symbol id="lg" viewBox="200 200 850 850"><circle cx="627" cy="611" r="400" fill="url(#g)"/><circle cx="703" cy="587" r="328" fill="#0b2027"/></symbol></svg>
+<aside id="side">
+ <div class="brand" style="display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center"><svg class="lg" style="grid-row:span 2"><use href="#lg"/></svg>UMBRA II<small>IA LOCALE · PRIVÉE</small></div>
+ <div style="padding:0 12px 8px"><button id="new" style="width:100%">+ Nouvelle conversation</button></div>
+ <div id="list"></div>
+ <div class="foot"><button id="exp">Exporter</button><button id="imp">Importer</button><button id="cfg">Réglages</button></div>
+</aside>
+<main>
+ <header><button id="menu">☰</button><div class="t" id="title">—</div><span class="dot" id="dot"></span><span id="st" style="font:11px var(--mono);color:var(--dim)">hors ligne</span></header>
+ <div id="msgs"><div class="w" id="w"></div></div>
+ <form id="f"><div class="box"><textarea id="in" rows="1" placeholder="Écris ici… (Entrée pour envoyer)"></textarea><button id="send" type="submit">Envoyer</button></div></form>
+</main>
+<dialog id="dlg"><h2>RÉGLAGES</h2>
+ <div id="mdl" hidden>
+  <label>MODÈLE (GGUF)</label><select id="msel"></select>
+  <div class="row"><button id="mstart" type="button">Démarrer le moteur</button><button id="mimp" type="button">Importer un .gguf</button></div>
+  <label>OU TÉLÉCHARGER (URL .gguf)</label><input id="murl" placeholder="https://huggingface.co/…/modele-Q4_K_M.gguf">
+  <div class="row"><button id="mdl-btn" type="button">Télécharger</button></div><progress id="prog" value="0" max="1" hidden></progress>
+  <div class="hint" id="mmsg"></div>
+ </div>
+ <label>URL DU SERVEUR (compatible OpenAI)</label><input id="url">
+ <label>PROMPT SYSTÈME</label><textarea id="sys" rows="3"></textarea>
+ <div class="row"><div><label>TEMPÉRATURE</label><input id="temp" type="number" step="0.1" min="0" max="2"></div><div><label>CONTEXTE (tokens)</label><input id="ctx" type="number" step="512" min="512"></div></div>
+ <div class="row" style="margin-top:18px"><button id="ok" type="button">Fermer</button></div>
+</dialog>
+<script src="android-shim.js"></script>
+<dialog id="setup"><h2>PREMIER LANCEMENT</h2>
+<svg class="lg" style="width:64px;height:64px;margin:0 auto 10px;display:block"><use href="#lg"/></svg>
+<div class="hint" id="dev"></div>
+<label>MODÈLE RECOMMANDÉ POUR TON APPAREIL</label><select id="cat"></select>
+<div class="row"><button id="sgo" type="button" style="background:var(--ac);color:#06100f;border:0;font-weight:600">Télécharger</button></div>
+<label>OU DEPUIS MON PC (même Wi-Fi)</label><input id="spc" placeholder="http://192.168.1.20:8000/modele.gguf">
+<div class="row"><button id="spcb" type="button">Depuis le PC</button><button id="simp" type="button">Importer un .gguf</button></div>
+<progress id="sprog" value="0" max="1" hidden></progress><div class="hint" id="smsg">Aucun compte nécessaire. Si le téléchargement s’interrompt, relance : il reprend où il s’est arrêté.</div>
+</dialog>
+<script>
+const $=id=>document.getElementById(id),U=window.umbra;
+const DEF={url:'http://127.0.0.1:8080',sys:'Tu es Umbra II, un assistant local, concis et honnête. Réponds dans la langue de l’utilisateur.',temp:.7,ctx:4096};
+let S,chats,cur,ctl;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
+S={...DEF,...load('umbra.cfg',{})};chats=load('umbra.chats',[]);cur=chats[0]?.id;
+const save=()=>{try{localStorage.setItem('umbra.chats',JSON.stringify(chats));localStorage.setItem('umbra.cfg',JSON.stringify(S))}catch(e){alert('Stockage plein : exporte puis supprime des conversations.')}};
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const md=t=>esc(t.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim()).split(/```/).map((p,i)=>i%2?'<pre><code>'+p.replace(/^[\w+-]*\n/,'')+'</code></pre>':p.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>')).join('');
+const chat=()=>chats.find(c=>c.id===cur);
+function render(){
+  $('list').innerHTML='';
+  chats.forEach(c=>{const d=document.createElement('div');d.className='it'+(c.id===cur?' on':'');d.innerHTML='<span>'+esc(c.title)+'</span><b>✕</b>';
+   d.onclick=e=>{if(e.target.tagName==='B'){chats=chats.filter(x=>x!==c);if(cur===c.id)cur=chats[0]?.id;save()}else cur=c.id;$('side').classList.remove('open');render()};$('list').append(d)});
+  const c=chat();$('title').textContent=c?c.title:'—';
+  $('w').innerHTML=c&&c.msgs.length?c.msgs.map((m,i)=>`<div class="m ${m.role[0]}"><div class="r">${m.role==='user'?'Toi':'Umbra II'}</div><div class="c" id="m${i}">${md(m.content)}</div></div>`).join(''):'<div class="empty"><svg class="lg"><use href="#lg"/></svg><h1>UMBRA II</h1><div>Tout reste sur cet appareil.</div></div>';
+  $('msgs').scrollTop=1e9;
+}
+function newChat(){const c={id:Date.now().toString(36),title:'Nouvelle conversation',msgs:[]};chats.unshift(c);cur=c.id;save();render();$('in').focus()}
+async function ask(txt){
+  if(!chat())newChat();const c=chat();
+  c.msgs.push({role:'user',content:txt});if(c.msgs.length===1)c.title=txt.slice(0,40);
+  const a={role:'assistant',content:''};c.msgs.push(a);render();
+  ctl=new AbortController();$('send').textContent='Stop';
+  try{
+    const r=await fetch(S.url.replace(/\/$/,'')+'/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({stream:true,temperature:+S.temp,messages:[{role:'system',content:S.sys},...c.msgs.slice(0,-1)]})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
+     for(const l of ls){if(!l.startsWith('data: ')||l.includes('[DONE]'))continue;try{a.content+=JSON.parse(l.slice(6)).choices[0].delta.content||''}catch{}}
+     const el=$('m'+(c.msgs.length-1));if(el){el.innerHTML=md(a.content);$('msgs').scrollTop=1e9}}
+  }catch(e){if(e.name!=='AbortError')a.content+=(a.content?'\n\n':'')+'⚠ Moteur injoignable ('+e.message+'). Ouvre Réglages et démarre un modèle.'}
+  ctl=null;$('send').textContent='Envoyer';save();render();
+}
+$('f').onsubmit=e=>{e.preventDefault();if(ctl)return ctl.abort();const t=$('in').value.trim();if(!t)return;$('in').value='';$('in').style.height='';ask(t)};
+$('in').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('f').requestSubmit()}};
+$('in').oninput=e=>{e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+'px'};
+$('new').onclick=newChat;$('menu').onclick=()=>$('side').classList.toggle('open');
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(chats,null,1)],{type:'application/json'}));a.download='umbra-conversations.json';a.click()};
+$('imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());const ids=new Set(chats.map(c=>c.id));chats=[...chats,...d.filter(c=>c.id&&!ids.has(c.id))];save();render()}catch{alert('Fichier invalide')}};i.click()};
+// réglages
+const fill=()=>{$('url').value=S.url;$('sys').value=S.sys;$('temp').value=S.temp;$('ctx').value=S.ctx};
+$('cfg').onclick=async()=>{fill();if(U){$('mdl').hidden=false;await refresh()}$('dlg').showModal()};
+$('ok').onclick=()=>{S={url:$('url').value||DEF.url,sys:$('sys').value,temp:$('temp').value,ctx:+$('ctx').value||4096};save();$('dlg').close()};
+async function refresh(){const m=await U.models();$('msel').innerHTML=m.length?m.map(x=>`<option>${esc(x)}</option>`).join(''):'<option value="">Aucun modèle — importe-en un ci-dessous</option>'}
+if(U){U.onProgress(p=>{$('prog').hidden=false;$('prog').max=p.total||1;$('prog').value=p.got;$('mmsg').textContent=p.name+' — '+(p.got/1e6|0)+' Mo'+(p.total?' / '+(p.total/1e6|0)+' Mo':'')});
+ $('mstart').onclick=async()=>{const m=$('msel').value;if(!m)return;S.ctx=+$('ctx').value||S.ctx;const r=await U.start(m,S.ctx);$('mmsg').textContent=r.ok?'Chargement du modèle… le voyant passera au vert.':r.error};
+ $('mimp').onclick=async()=>{const r=await U.importFile();if(r.ok){await refresh();$('mmsg').textContent=r.name+' importé.'}};
+ $('mdl-btn').onclick=async()=>{const u=$('murl').value.trim();if(!u)return;$('mmsg').textContent='Téléchargement…';const r=await U.download(u);$('prog').hidden=true;$('mmsg').textContent=r.ok?r.name+' prêt.':'Erreur : '+r.error;if(r.ok)refresh()}}
+// statut
+async function ping(){try{const r=await fetch(S.url.replace(/\/$/,'')+'/health',{signal:AbortSignal.timeout(2000)});const ok=r.ok;$('dot').className='dot'+(ok?' ok':'');$('st').textContent=ok?'moteur prêt':'chargement…'}catch{$('dot').className='dot';$('st').textContent='hors ligne'}}
+async function boot(){
+ if(!U)return;
+ const d=await U.device(),have=await U.models();
+ if(have.length){U.start(have[0],S.ctx);return}
+ $('dev').textContent='Appareil : '+d.platform+' · '+d.ramGb+' Go de RAM';
+ $('cat').innerHTML=d.catalog.map(m=>`<option value="${m.url}" ${m.id===d.pick?'selected':''}>${esc(m.name)} — ${m.sizeGb} Go (RAM min. ${m.minRam} Go)</option>`).join('');
+ $('setup').showModal();
+}
+async function fetchModel(url){
+ $('sprog').hidden=false;$('smsg').textContent='Téléchargement…';
+ const r=await U.download(url);
+ if(r.ok){$('setup').close();await U.start(r.name,S.ctx)}else $('smsg').textContent='Erreur : '+r.error+' — relance pour reprendre.';
+}
+if(U){U.onProgress(p=>{$('sprog').hidden=false;$('sprog').max=p.total||1;$('sprog').value=p.got;$('smsg').textContent=(p.got/1e6|0)+' Mo'+(p.total?' / '+(p.total/1e6|0)+' Mo ('+Math.round(p.got/p.total*100)+' %)':'')});
+ $('sgo').onclick=()=>fetchModel($('cat').value);
+ $('spcb').onclick=()=>{const u=$('spc').value.trim();if(u)fetchModel(u)};
+ $('simp').onclick=async()=>{const r=await U.importFile();if(r.ok){$('setup').close();U.start(r.name,S.ctx)}};}
+setInterval(ping,3000);ping();render();boot();
+</script></body></html>

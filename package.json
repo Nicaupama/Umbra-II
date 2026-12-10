@@ -1,0 +1,46 @@
+{
+  "name": "umbra-ii",
+  "version": "0.1.0",
+  "description": "Umbra II \u2014 IA locale, priv\u00e9e et open source",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --linux AppImage"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "org.umbra.ii",
+    "productName": "Umbra II",
+    "files": [
+      "main.js",
+      "preload.js",
+      "catalog.json",
+      "app/**"
+    ],
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "build/icon.png",
+      "artifactName": "umbra-ii.AppImage"
+    },
+    "nsis": {
+      "artifactName": "umbra-ii-setup.exe",
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true
+    }
+  }
+}
