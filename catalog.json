@@ -33,7 +33,7 @@
   "sizeGb": 2.5,
   "minRam": 6,
   "web": false,
-  "url": "https://huggingface.co/microsoft/Phi-4-mini-instruct-gguf/resolve/main/Phi-4-mini-instruct-Q4_K_M.gguf"
+  "url": "https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF/resolve/main/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"
  },
  {
   "id": "q3-1.7b-q8",

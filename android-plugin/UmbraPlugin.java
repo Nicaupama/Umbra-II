@@ -80,7 +80,7 @@ public class UmbraPlugin extends Plugin {
         if (have > 0) h.setRequestProperty("Range", "bytes=" + have + "-");
         h.connect();
         int code = h.getResponseCode();
-        if (code < 200 || code > 299) { res(c, false, "error", "HTTP " + code); return; }
+        if (code < 200 || code > 299) { res(c, false, "error", (code == 401 || code == 403 || code == 404) ? "lien introuvable ou modèle protégé (HTTP " + code + ")" : "HTTP " + code); return; }
         boolean resumed = code == 206;
         long got = resumed ? have : 0, total = got + Math.max(0, h.getContentLengthLong()), last = 0;
         try (OutputStream o = new FileOutputStream(tmp, resumed); InputStream i = h.getInputStream()) {

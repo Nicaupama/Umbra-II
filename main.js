@@ -65,7 +65,7 @@ ipcMain.handle('model:download', async (_, url) => {
     const tmp = path.join(dir(), name + '.part');
     const have = fs.existsSync(tmp) ? fs.statSync(tmp).size : 0;
     const r = await fetch(url, { headers: have ? { Range: 'bytes=' + have + '-' } : {} });
-    if (!r.ok) return { ok: false, error: 'HTTP ' + r.status };
+    if (!r.ok) return { ok: false, error: [401, 403, 404].includes(r.status) ? 'lien introuvable ou modèle protégé (HTTP ' + r.status + ')' : 'HTTP ' + r.status };
     const resumed = r.status === 206, start = resumed ? have : 0;
     const total = start + (+r.headers.get('content-length') || 0);
     const f = fs.createWriteStream(tmp, { flags: resumed ? 'a' : 'w' }), rd = r.body.getReader();
