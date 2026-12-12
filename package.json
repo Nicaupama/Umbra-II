@@ -41,6 +41,21 @@
       "perMachine": false,
       "runAfterFinish": true,
       "createDesktopShortcut": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "artifactName": "umbra-ii-mac.dmg",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "category": "public.app-category.productivity"
     }
   }
 }

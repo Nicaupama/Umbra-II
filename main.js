@@ -21,6 +21,17 @@ function battery() {
       const ps = `$b=Get-CimInstance Win32_Battery|Select -First 1;if(!$b){'{"present":false}';exit};$f=(Get-CimInstance -Namespace root/wmi -ClassName BatteryFullChargedCapacity -EA 0|Select -First 1).FullChargedCapacity;$d=(Get-CimInstance -Namespace root/wmi -ClassName BatteryStaticData -EA 0|Select -First 1).DesignedCapacity;@{present=$true;level=$b.EstimatedChargeRemaining;charging=($b.BatteryStatus -ne 1);health=$(if($f -and $d){[int](100*$f/$d)}else{$null})}|ConvertTo-Json -Compress`;
       return JSON.parse(execFileSync('powershell', ['-NoProfile', '-Command', ps], { encoding: 'utf8', timeout: 8000 }));
     }
+    if (process.platform === 'darwin') {
+      const o = execFileSync('pmset', ['-g', 'batt'], { encoding: 'utf8', timeout: 5000 });
+      const m = o.match(/(\d+)%;\s*([a-z ]+)/i);
+      if (!m) return { present: false };
+      let health = null;
+      try {
+        const s = execFileSync('system_profiler', ['SPPowerDataType'], { encoding: 'utf8', timeout: 10000 }).match(/Maximum Capacity:\s*(\d+)%/);
+        if (s) health = +s[1];
+      } catch (e) {}
+      return { present: true, level: +m[1], charging: !/discharging/i.test(m[2]), health, tempC: null };
+    }
   } catch (e) {}
   return { present: false };
 }

@@ -34,17 +34,20 @@ const P = {
     next: "Ouvre le fichier téléchargé (en bas de ton navigateur). Si Windows affiche un avertissement : « Informations complémentaires », puis « Exécuter quand même ». L'installation se fait toute seule et Umbra II se lance." },
   android: { label: "Android", file: "umbra-ii.apk", ext: ".apk",
     next: "Touche le fichier dans tes notifications. Si Android le demande, autorise ton navigateur à « installer des applis inconnues », puis touche Installer. Au premier lancement, Umbra II télécharge son modèle toute seule." },
+  mac: { label: "Mac", file: "umbra-ii-mac.dmg", ext: ".dmg",
+    next: "Ouvre le fichier .dmg et glisse Umbra II dans Applications. Au premier lancement, macOS bloque l'app (elle n'est pas signée par Apple) : ouvre Réglages Système, Confidentialité et sécurité, descends jusqu'à Sécurité et clique « Ouvrir quand même » (le bouton reste visible environ une heure après la tentative), puis saisis ton mot de passe. Si macOS dit que l'app est « endommagée », tape dans le Terminal : <code>xattr -cr /Applications/Umbra\\ II.app</code>" },
   linux: { label: "Linux", file: "umbra-ii.AppImage", ext: ".AppImage",
     next: "Dans un terminal : <code>chmod +x umbra-ii.AppImage && ./umbra-ii.AppImage</code>" },
 };
 const ua = navigator.userAgent;
-const mine = /Android/i.test(ua) ? "android" : /Windows/i.test(ua) ? "windows" : "linux";
+const mine = /Android/i.test(ua) ? "android" : /Windows/i.test(ua) ? "windows" : /Macintosh|Mac OS X/i.test(ua) ? "mac" : "linux";
 const url = {};
 for (const k in P) url[k] = `https://github.com/${user}/${repo}/releases/latest/download/${P[k].file}`;
 function draw() {
   const big = document.getElementById("big");
   big.firstChild.textContent = "Télécharger pour " + P[mine].label;
   big.href = url[mine];
+  if (/iPhone|iPad|iPod/.test(ua)) { big.firstChild.textContent = "Pas encore disponible sur iPhone et iPad"; big.removeAttribute("href"); }
   document.getElementById("others").innerHTML = "Autres appareils : " +
     Object.keys(P).filter(k => k !== mine).map(k => `<a href="${url[k]}" data-k="${k}">${P[k].label}</a>`).join("");
   document.querySelectorAll("[data-k],#big").forEach(a => a.onclick = () => {

@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$rel = Invoke-RestMethod 'https://api.github.com/repos/ggml-org/llama.cpp/releases/latest' -Headers @{ 'User-Agent' = 'umbra' }
-$a = $rel.assets | Where-Object { $_.name -like '*bin-win-cpu-x64*.zip' } | Select-Object -First 1
+$rels = Invoke-RestMethod 'https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30' -Headers @{ 'User-Agent' = 'umbra' }
+$a = $rels | ForEach-Object { $_.assets } | Where-Object { $_.name -like '*bin-win-cpu-x64*.zip' } | Select-Object -First 1
 if (-not $a) { throw 'Archive Windows de llama.cpp introuvable' }
 $tmp = Join-Path $env:TEMP 'umbra-engine'
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
