@@ -40,12 +40,34 @@ jobs:
           gh release download "$TAG" -R ggml-org/llama.cpp -p "*bin-ubuntu-x64*" -D tmp
           mkdir -p tmp/x
           for f in tmp/*; do case "$f" in *.zip) unzip -oq "$f" -d tmp/x;; *.tar.gz) tar xzf "$f" -C tmp/x;; esac; done
-          find tmp/x -type f \( -name "llama-server" -o -name "*.so*" \) -exec cp -P {} bin/ \;
+          find tmp/x \( -type f -o -type l \) \( -name "llama-server" -o -name "*.so*" \) -exec cp -P {} bin/ \;
           chmod +x bin/llama-server
       - run: npm install
       - run: npx electron-builder --linux AppImage --publish never
       - uses: actions/upload-artifact@v4
         with: { name: linux, path: dist/umbra-ii.AppImage }
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Moteur llama.cpp (Mac)
+        run: |
+          mkdir -p bin tmp/x
+          TAG=$(gh api "repos/ggml-org/llama.cpp/releases?per_page=30" --jq '[.[]|select(any(.assets[]; .name|test("bin-macos-arm64")))][0].tag_name')
+          echo "Version du moteur : $TAG"
+          gh release download "$TAG" -R ggml-org/llama.cpp -p "*bin-macos-arm64*.tar.gz" -D tmp
+          F=$(ls tmp/*macos14*.tar.gz 2>/dev/null | head -1 || true)
+          if [ -z "$F" ]; then F=$(ls tmp/*.tar.gz | head -1); fi
+          tar xzf "$F" -C tmp/x
+          find tmp/x \( -type f -o -type l \) \( -name "llama-server" -o -name "*.dylib" \) -exec cp -P {} bin/ \;
+          chmod +x bin/llama-server
+      - run: npm install
+      - run: npx electron-builder --mac dmg --arm64 --publish never
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: dist/umbra-ii-mac.dmg }
 
   android:
     runs-on: ubuntu-latest
@@ -88,7 +110,7 @@ jobs:
         with: { name: android, path: umbra-ii.apk }
 
   release:
-    needs: [windows, linux, android]
+    needs: [windows, linux, android, mac]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
