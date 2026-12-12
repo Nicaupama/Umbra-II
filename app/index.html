@@ -42,7 +42,7 @@ input,select,dialog textarea{width:100%;background:var(--bg);border:1px solid va
 .row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1}.hint{font-size:12px;color:var(--dim);margin-top:6px}
 progress{width:100%;height:4px;margin-top:8px;accent-color:var(--ac)}
 @media(max-width:760px){aside{position:fixed;inset:0 auto 0 0;z-index:5;transform:translateX(-100%)}aside.open{transform:none}#menu{display:block}}
-.lg{width:26px;height:26px}.empty .lg{width:110px;height:110px;margin-bottom:20px}</style></head><body><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#34ffd2"/><stop offset="1" stop-color="#00b08a"/></linearGradient></defs><symbol id="lg" viewBox="200 200 850 850"><circle cx="627" cy="611" r="400" fill="url(#g)"/><circle cx="703" cy="587" r="328" fill="#0b2027"/></symbol></svg>
+.bd{font:11px var(--mono);margin-top:6px;color:var(--dim)}.bd.ok{color:var(--ok)}.bd.none,.bd.off{color:#e0a030}#webbtn{padding:4px 10px;font-size:12px}.lg{width:26px;height:26px}.empty .lg{width:110px;height:110px;margin-bottom:20px}</style></head><body><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#34ffd2"/><stop offset="1" stop-color="#00b08a"/></linearGradient></defs><symbol id="lg" viewBox="200 200 850 850"><circle cx="627" cy="611" r="400" fill="url(#g)"/><circle cx="703" cy="587" r="328" fill="#0b2027"/></symbol></svg>
 <aside id="side">
  <div class="brand" style="display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center"><svg class="lg" style="grid-row:span 2"><use href="#lg"/></svg>UMBRA II<small>IA LOCALE · PRIVÉE</small></div>
  <div style="padding:0 12px 8px"><button id="new" style="width:100%">+ Nouvelle conversation</button></div>
@@ -50,7 +50,7 @@ progress{width:100%;height:4px;margin-top:8px;accent-color:var(--ac)}
  <div class="foot"><button id="exp">Exporter</button><button id="imp">Importer</button><button id="cfg">Réglages</button></div>
 </aside>
 <main>
- <header><button id="menu">☰</button><div class="t" id="title">—</div><span class="dot" id="dot"></span><span id="st" style="font:11px var(--mono);color:var(--dim)">hors ligne</span></header>
+ <header><button id="menu">☰</button><div class="t" id="title">—</div><button id="webbtn" title="Recherche internet"></button><span class="dot" id="dot"></span><span id="st" style="font:11px var(--mono);color:var(--dim)">hors ligne</span></header>
  <div id="msgs"><div class="w" id="w"></div></div>
  <form id="f"><div class="box"><textarea id="in" rows="1" placeholder="Écris ici… (Entrée pour envoyer)"></textarea><button id="send" type="submit">Envoyer</button></div></form>
 </main>
@@ -89,12 +89,17 @@ const save=()=>{try{localStorage.setItem('umbra.chats',JSON.stringify(chats));lo
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const md=t=>esc(t.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim()).split(/```/).map((p,i)=>i%2?'<pre><code>'+p.replace(/^[\w+-]*\n/,'')+'</code></pre>':p.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>')).join('');
 const chat=()=>chats.find(c=>c.id===cur);
+function badge(m){
+  if(m.role!=='assistant'||!m.web)return '';
+  const s={ok:'🌐 Basé sur '+m.n+' source'+(m.n>1?'s':'')+' web (listées sous la réponse)',none:'⚠ Aucune source trouvée : réponse non vérifiée',off:'⚠ Sans internet : réponse du modèle seul, elle peut contenir des erreurs'}[m.web];
+  return '<div class="bd '+m.web+'">'+s+'</div>';
+}
 function render(){
   $('list').innerHTML='';
   chats.forEach(c=>{const d=document.createElement('div');d.className='it'+(c.id===cur?' on':'');d.innerHTML='<span>'+esc(c.title)+'</span><b>✕</b>';
    d.onclick=e=>{if(e.target.tagName==='B'){chats=chats.filter(x=>x!==c);if(cur===c.id)cur=chats[0]?.id;save()}else cur=c.id;$('side').classList.remove('open');render()};$('list').append(d)});
   const c=chat();$('title').textContent=c?c.title:'—';
-  $('w').innerHTML=c&&c.msgs.length?c.msgs.map((m,i)=>`<div class="m ${m.role[0]}"><div class="r">${m.role==='user'?'Toi':'Umbra II'}</div><div class="c" id="m${i}">${md(m.content)}</div></div>`).join(''):'<div class="empty"><svg class="lg"><use href="#lg"/></svg><h1>UMBRA II</h1><div>Tout reste sur cet appareil.</div></div>';
+  $('w').innerHTML=c&&c.msgs.length?c.msgs.map((m,i)=>`<div class="m ${m.role[0]}"><div class="r">${m.role==='user'?'Toi':'Umbra II'}</div><div class="c" id="m${i}">${md(m.content)}</div>${badge(m)}</div>`).join(''):'<div class="empty"><svg class="lg"><use href="#lg"/></svg><h1>UMBRA II</h1><div>Tes conversations restent sur cet appareil.<br><small>Internet activé : les mots-clés de tes questions sont envoyés à Wikipédia pour vérifier les réponses.</small></div></div>';
   $('msgs').scrollTop=1e9;
 }
 function newChat(){const c={id:Date.now().toString(36),title:'Nouvelle conversation',msgs:[]};chats.unshift(c);cur=c.id;save();render();$('in').focus()}
@@ -102,14 +107,17 @@ async function ask(txt){
   if(!chat())newChat();const c=chat();
   c.msgs.push({role:'user',content:txt});if(c.msgs.length===1)c.title=txt.slice(0,40);
   const a={role:'assistant',content:''};c.msgs.push(a);render();
-  ctl=new AbortController();$('send').textContent='Stop';let srcTxt='',srcs=[];
+  ctl=new AbortController();$('send').textContent='Stop';let srcTxt='',srcs=[],tried=false;
   try{
-    if(webMode){
+    if(webOn()&&(navigator.onLine||webMode)){
       if(!navigator.onLine){a.content='⚠ Ce petit modèle a besoin d’internet pour répondre correctement. Connecte-toi, ou installe un modèle plus gros dans Réglages.';ctl=null;$('send').textContent='Envoyer';save();render();return}
-      a.content='🔎 Recherche sur internet…';render();
+      tried=true;a.content='🔎 Recherche sur internet…';render();
       srcs=await webSearch(txt);a.content='';
       if(srcs.length)srcTxt='\n\nSources trouvées sur internet (appuie-toi dessus et cite leur titre ; si elles ne répondent pas, dis-le) :\n'+srcs.map((s,i)=>'['+(i+1)+'] '+s.t+' : '+s.x).join('\n');
     }
+    a.web=tried?(srcs.length?'ok':'none'):'off';a.n=srcs.length;
+    if(tried&&!srcs.length)srcTxt='\n\nAucune source trouvée sur internet pour cette question : précise que ta réponse n’est pas vérifiée et dis clairement quand tu n’es pas sûr.';
+    else if(!tried)srcTxt='\n\nTu n’as pas accès à internet pour cette réponse : dis clairement quand tu n’es pas sûr et ne prétends pas avoir vérifié.';
     const r=await fetch(S.url.replace(/\/$/,'')+'/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},
      body:JSON.stringify({stream:true,temperature:+S.temp,messages:[{role:'system',content:S.sys+srcTxt},...c.msgs.slice(0,-1)]})});
     if(!r.ok)throw new Error('HTTP '+r.status);
@@ -130,16 +138,20 @@ $('imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.ac
 // réglages
 const fill=()=>{$('url').value=S.url;$('sys').value=S.sys;$('temp').value=S.temp;$('ctx').value=S.ctx;$('mode').value=S.mode||'auto'};
 $('cfg').onclick=async()=>{fill();if(U){$('mdl').hidden=false;await refresh()}$('dlg').showModal()};
-$('ok').onclick=()=>{S={url:$('url').value||DEF.url,sys:$('sys').value,temp:$('temp').value,ctx:+$('ctx').value||4096,mode:$('mode').value};save();$('dlg').close()};
+$('ok').onclick=()=>{S={...S,url:$('url').value||DEF.url,sys:$('sys').value,temp:$('temp').value,ctx:+$('ctx').value||4096,mode:$('mode').value};save();$('dlg').close()};
 async function refresh(){const m=await U.models();$('msel').innerHTML=m.length?m.map(x=>`<option>${esc(x)}</option>`).join(''):'<option value="">Aucun modèle — importe-en un ci-dessous</option>'}
 if(U){U.onProgress(p=>{$('prog').hidden=false;$('prog').max=p.total||1;$('prog').value=p.got;$('mmsg').textContent=p.name+' — '+(p.got/1e6|0)+' Mo'+(p.total?' / '+(p.total/1e6|0)+' Mo':'')});
  $('mstart').onclick=async()=>{const m=$('msel').value;if(!m)return;S.ctx=+$('ctx').value||S.ctx;const r=await U.start(m,S.ctx);$('mmsg').textContent=r.ok?'Chargement du modèle… le voyant passera au vert.':r.error};
  $('mimp').onclick=async()=>{const r=await U.importFile();if(r.ok){await refresh();$('mmsg').textContent=r.name+' importé.'}};
  $('mdl-btn').onclick=async()=>{const u=$('murl').value.trim();if(!u)return;$('mmsg').textContent='Téléchargement…';const r=await U.download(u);$('prog').hidden=true;$('mmsg').textContent=r.ok?r.name+' prêt.':'Erreur : '+r.error;if(r.ok)refresh()}}
 // statut
-async function ping(){try{const r=await fetch(S.url.replace(/\/$/,'')+'/health',{signal:AbortSignal.timeout(2000)});const ok=r.ok;$('dot').className='dot'+(ok?' ok':'');$('st').textContent=(ok?'moteur prêt':'chargement…')+(webMode?' · web':'')}catch{$('dot').className='dot';$('st').textContent='hors ligne'}}
+async function ping(){try{const r=await fetch(S.url.replace(/\/$/,'')+'/health',{signal:AbortSignal.timeout(2000)});const ok=r.ok;$('dot').className='dot'+(ok?' ok':'');$('st').textContent=(ok?'moteur prêt':'chargement…')+(webOn()?' · web':'')}catch{$('dot').className='dot';$('st').textContent='hors ligne'}}
 const base=u=>decodeURIComponent(u.split('?')[0].split('/').pop());
 let CAT=[],PROF=null,webMode=false;
+// Internet : activé par défaut pour tous les modèles ; imposé pour les petits modèles.
+const webOn=()=>webMode||S.web!=='off';
+function webUI(){const b=$('webbtn');b.textContent='🌐 Internet : '+(webOn()?'activé':'désactivé');b.style.opacity=webOn()?1:.6;b.style.borderColor=webOn()?'var(--ac)':''}
+$('webbtn').onclick=()=>{if(webMode){alert('Ce petit modèle a besoin d’internet pour répondre correctement : la recherche ne peut pas être désactivée.');return}S.web=S.web==='off'?'on':'off';save();webUI()};
 // Choisit le modèle selon RAM, type d’appareil, batterie (niveau, santé, chaleur) et profil énergie.
 function choose(d,cat,mode){
  const why=[],b=d.battery||{};
@@ -173,7 +185,7 @@ async function webSearch(q){
  }
  return out.slice(0,4);
 }
-function useModel(f,m){webMode=!!(m&&m.web);return U.start(f,PROF?PROF.ctx:S.ctx,PROF?PROF.threads:0)}
+function useModel(f,m){webMode=!!(m&&m.web);webUI();return U.start(f,PROF?PROF.ctx:S.ctx,PROF?PROF.threads:0)}
 async function boot(){
  if(!U)return;
  const d=await U.device(),have=await U.models();CAT=d.catalog;
@@ -204,5 +216,5 @@ if(U){U.onProgress(p=>{$('sprog').hidden=false;$('sprog').max=p.total||1;$('spro
  $('sgo').onclick=()=>fetchModel($('cat').value);
  $('spcb').onclick=()=>{const u=$('spc').value.trim();if(u)fetchModel(u)};
  $('simp').onclick=async()=>{const r=await U.importFile();if(r.ok){$('setup').close();U.start(r.name,S.ctx)}};}
-setInterval(ping,3000);ping();render();boot();
+setInterval(ping,3000);ping();render();webUI();boot();
 </script></body></html>
