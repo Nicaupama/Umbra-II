@@ -42,7 +42,7 @@ input,select,dialog textarea{width:100%;background:var(--bg);border:1px solid va
 .row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1}.hint{font-size:12px;color:var(--dim);margin-top:6px}
 progress{width:100%;height:4px;margin-top:8px;accent-color:var(--ac)}
 @media(max-width:760px){aside{position:fixed;inset:0 auto 0 0;z-index:5;transform:translateX(-100%)}aside.open{transform:none}#menu{display:block}}
-.bd{font:11px var(--mono);margin-top:6px;color:var(--dim)}.bd.ok{color:var(--ok)}.bd.none,.bd.off{color:#e0a030}#webbtn{padding:4px 10px;font-size:12px}.lg{width:26px;height:26px}.empty .lg{width:110px;height:110px;margin-bottom:20px}</style></head><body><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#34ffd2"/><stop offset="1" stop-color="#00b08a"/></linearGradient></defs><symbol id="lg" viewBox="200 200 850 850"><circle cx="627" cy="611" r="400" fill="url(#g)"/><circle cx="703" cy="587" r="328" fill="#0b2027"/></symbol></svg>
+a{color:var(--ac)}.bd{font:11px var(--mono);margin-top:6px;color:var(--dim)}.bd.ok{color:var(--ok)}.bd.none,.bd.off{color:#e0a030}#webbtn{padding:4px 10px;font-size:12px}.lg{width:26px;height:26px}.empty .lg{width:110px;height:110px;margin-bottom:20px}</style></head><body><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#34ffd2"/><stop offset="1" stop-color="#00b08a"/></linearGradient></defs><symbol id="lg" viewBox="200 200 850 850"><circle cx="627" cy="611" r="400" fill="url(#g)"/><circle cx="703" cy="587" r="328" fill="#0b2027"/></symbol></svg>
 <aside id="side">
  <div class="brand" style="display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center"><svg class="lg" style="grid-row:span 2"><use href="#lg"/></svg>UMBRA II<small>IA LOCALE · PRIVÉE</small></div>
  <div style="padding:0 12px 8px"><button id="new" style="width:100%">+ Nouvelle conversation</button></div>
@@ -66,7 +66,7 @@ progress{width:100%;height:4px;margin-top:8px;accent-color:var(--ac)}
  <label>PROMPT SYSTÈME</label><textarea id="sys" rows="3"></textarea>
  <div class="row"><div><label>TEMPÉRATURE</label><input id="temp" type="number" step="0.1" min="0" max="2"></div><div><label>CONTEXTE (tokens)</label><input id="ctx" type="number" step="512" min="512"></div></div>
  <label>PROFIL ÉNERGIE (appliqué au prochain démarrage)</label><select id="mode"><option value="auto">Auto : selon batterie et chaleur</option><option value="eco">Économie : plus léger, moins chaud</option><option value="perf">Performance : le plus puissant</option></select>
- <div class="row" style="margin-top:18px"><button id="ok" type="button">Fermer</button></div>
+ <div class="row" style="margin-top:18px"><button id="srcbtn" type="button">Modifier mes sources web</button><button id="ok" type="button">Fermer</button></div>
 </dialog>
 <script src="android-shim.js"></script>
 <dialog id="setup"><h2>PREMIER LANCEMENT</h2>
@@ -87,11 +87,11 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{retur
 S={...DEF,...load('umbra.cfg',{})};chats=load('umbra.chats',[]);cur=chats[0]?.id;
 const save=()=>{try{localStorage.setItem('umbra.chats',JSON.stringify(chats));localStorage.setItem('umbra.cfg',JSON.stringify(S))}catch(e){alert('Stockage plein : exporte puis supprime des conversations.')}};
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-const md=t=>esc(t.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim()).split(/```/).map((p,i)=>i%2?'<pre><code>'+p.replace(/^[\w+-]*\n/,'')+'</code></pre>':p.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>')).join('');
+const md=t=>esc(t.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim()).split(/```/).map((p,i)=>i%2?'<pre><code>'+p.replace(/^[\w+-]*\n/,'')+'</code></pre>':p.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/https?:\/\/[^\s<>"')]+/g,u=>'<a href="'+u+'" target="_blank" rel="noopener">'+(host(u)||u)+'</a>')).join('');
 const chat=()=>chats.find(c=>c.id===cur);
 function badge(m){
   if(m.role!=='assistant'||!m.web)return '';
-  const s={ok:'🌐 Basé sur '+m.n+' source'+(m.n>1?'s':'')+' web (listées sous la réponse)',none:'⚠ Aucune source trouvée : réponse non vérifiée',off:'⚠ Sans internet : réponse du modèle seul, elle peut contenir des erreurs'}[m.web];
+  const s={ok:'🌐 Basé sur '+m.n+' source'+(m.n>1?'s':'')+' web'+(m.k?' dont '+m.k+' fiable'+(m.k>1?'s':''):', aucune reconnue comme fiable')+' (liste sous la réponse)',none:'⚠ Aucune source trouvée : réponse non vérifiée',off:'⚠ Sans internet : réponse du modèle seul, elle peut contenir des erreurs'}[m.web];
   return '<div class="bd '+m.web+'">'+s+'</div>';
 }
 function render(){
@@ -99,7 +99,7 @@ function render(){
   chats.forEach(c=>{const d=document.createElement('div');d.className='it'+(c.id===cur?' on':'');d.innerHTML='<span>'+esc(c.title)+'</span><b>✕</b>';
    d.onclick=e=>{if(e.target.tagName==='B'){chats=chats.filter(x=>x!==c);if(cur===c.id)cur=chats[0]?.id;save()}else cur=c.id;$('side').classList.remove('open');render()};$('list').append(d)});
   const c=chat();$('title').textContent=c?c.title:'—';
-  $('w').innerHTML=c&&c.msgs.length?c.msgs.map((m,i)=>`<div class="m ${m.role[0]}"><div class="r">${m.role==='user'?'Toi':'Umbra II'}</div><div class="c" id="m${i}">${md(m.content)}</div>${badge(m)}</div>`).join(''):'<div class="empty"><svg class="lg"><use href="#lg"/></svg><h1>UMBRA II</h1><div>Tes conversations restent sur cet appareil.<br><small>Internet activé : les mots-clés de tes questions sont envoyés à Wikipédia pour vérifier les réponses.</small></div></div>';
+  $('w').innerHTML=c&&c.msgs.length?c.msgs.map((m,i)=>`<div class="m ${m.role[0]}"><div class="r">${m.role==='user'?'Toi':'Umbra II'}</div><div class="c" id="m${i}">${md(m.content)}</div>${badge(m)}</div>`).join(''):'<div class="empty"><svg class="lg"><use href="#lg"/></svg><h1>UMBRA II</h1><div>Tes conversations restent sur cet appareil.<br><small>Internet activé : les mots-clés de tes questions sont envoyés à des moteurs de recherche (DuckDuckGo, Google Actualités, Wikipédia) pour trouver des sources.</small></div></div>';
   $('msgs').scrollTop=1e9;
 }
 function newChat(){const c={id:Date.now().toString(36),title:'Nouvelle conversation',msgs:[]};chats.unshift(c);cur=c.id;save();render();$('in').focus()}
@@ -113,9 +113,9 @@ async function ask(txt){
       if(!navigator.onLine){a.content='⚠ Ce petit modèle a besoin d’internet pour répondre correctement. Connecte-toi, ou installe un modèle plus gros dans Réglages.';ctl=null;$('send').textContent='Envoyer';save();render();return}
       tried=true;a.content='🔎 Recherche sur internet…';render();
       srcs=await webSearch(txt);a.content='';
-      if(srcs.length)srcTxt='\n\nSources trouvées sur internet (appuie-toi dessus et cite leur titre ; si elles ne répondent pas, dis-le) :\n'+srcs.map((s,i)=>'['+(i+1)+'] '+s.t+' : '+s.x).join('\n');
+      if(srcs.length)srcTxt='\n\nDate du jour : '+new Date().toLocaleDateString('fr-FR',{dateStyle:'full'})+'.\nSources trouvées sur internet. Réponds en t’appuyant sur elles et cite leur numéro [n]. Donne la priorité aux sources « fiables » ; si elles se contredisent, ne répondent pas à la question ou ne sont pas vérifiées, dis-le clairement et n’invente rien :\n'+srcs.map((s,i)=>'['+(i+1)+'] '+s.t+' ('+s.d+(s.k?', source fiable':', source non vérifiée')+(s.dt?', '+s.dt:'')+') : '+s.x).join('\n');
     }
-    a.web=tried?(srcs.length?'ok':'none'):'off';a.n=srcs.length;
+    a.web=tried?(srcs.length?'ok':'none'):'off';a.n=srcs.length;a.k=srcs.filter(s=>s.k).length;
     if(tried&&!srcs.length)srcTxt='\n\nAucune source trouvée sur internet pour cette question : précise que ta réponse n’est pas vérifiée et dis clairement quand tu n’es pas sûr.';
     else if(!tried)srcTxt='\n\nTu n’as pas accès à internet pour cette réponse : dis clairement quand tu n’es pas sûr et ne prétends pas avoir vérifié.';
     const r=await fetch(S.url.replace(/\/$/,'')+'/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},
@@ -126,7 +126,7 @@ async function ask(txt){
      for(const l of ls){if(!l.startsWith('data: ')||l.includes('[DONE]'))continue;try{a.content+=JSON.parse(l.slice(6)).choices[0].delta.content||''}catch{}}
      const el=$('m'+(c.msgs.length-1));if(el){el.innerHTML=md(a.content);$('msgs').scrollTop=1e9}}
   }catch(e){if(e.name!=='AbortError')a.content+=(a.content?'\n\n':'')+'⚠ Moteur injoignable ('+e.message+'). Ouvre Réglages et démarre un modèle.'}
-  if(srcs.length)a.content+='\n\nSources :\n'+srcs.map((s,i)=>'['+(i+1)+'] '+s.t+' — '+s.u).join('\n');
+  if(srcs.length)a.content+='\n\nSources :\n'+srcs.map((s,i)=>'['+(i+1)+'] '+(s.k?'✔ ':'')+s.t+' — '+s.u).join('\n');
   ctl=null;$('send').textContent='Envoyer';save();render();
 }
 $('f').onsubmit=e=>{e.preventDefault();if(ctl)return ctl.abort();const t=$('in').value.trim();if(!t)return;$('in').value='';$('in').style.height='';ask(t)};
@@ -151,6 +151,7 @@ let CAT=[],PROF=null,webMode=false;
 // Internet : activé par défaut pour tous les modèles ; imposé pour les petits modèles.
 const webOn=()=>webMode||S.web!=='off';
 function webUI(){const b=$('webbtn');b.textContent='🌐 Internet : '+(webOn()?'activé':'désactivé');b.style.opacity=webOn()?1:.6;b.style.borderColor=webOn()?'var(--ac)':''}
+$('srcbtn').onclick=()=>U&&U.openSources?U.openSources():alert('Sur cet appareil, la liste des sources est dans le fichier app/sources.json (à modifier avant de fabriquer l’application).');
 $('webbtn').onclick=()=>{if(webMode){alert('Ce petit modèle a besoin d’internet pour répondre correctement : la recherche ne peut pas être désactivée.');return}S.web=S.web==='off'?'on':'off';save();webUI()};
 // Choisit le modèle selon RAM, type d’appareil, batterie (niveau, santé, chaleur) et profil énergie.
 function choose(d,cat,mode){
@@ -173,7 +174,74 @@ function choose(d,cat,mode){
  return{model,why,threads:eco?Math.max(2,Math.floor((d.cores||4)/2)):0,ctx:eco?3072:S.ctx};
 }
 // Recherche internet sans clé (Wikipédia FR puis EN).
+// ---- Recherche internet approfondie : DuckDuckGo (+Bing), Google Actualités, Wikipédia ; lecture des pages ; sources fiables en premier.
+let SRC=null;
+const trusted=h=>!!h&&((SRC&&(SRC.confiance||[]).some(d=>h===d||h.endsWith('.'+d)))||/\.(gov|edu|ac\.uk)$/i.test(h));
+const NEWS=/aujourd|actualit|derni(er|è)re|récent|maintenant|en ce moment|ce matin|hier|cette semaine|breaking|news|latest|today/i;
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return ''}};
+const get=async u=>{try{return U&&U.get?await U.get(u):await(await fetch(u,{signal:AbortSignal.timeout(9000)})).text()}catch{return ''}};
+const doc=(h,t)=>new DOMParser().parseFromString(h||'<p></p>',t||'text/html');
+async function ddg(q){
+ const out=[];doc(await get('https://html.duckduckgo.com/html/?q='+encodeURIComponent(q))).querySelectorAll('.result').forEach(r=>{
+  const a=r.querySelector('.result__a'),s=r.querySelector('.result__snippet');if(!a)return;
+  let u=a.getAttribute('href')||'';const m=u.match(/uddg=([^&]+)/);if(m)u=decodeURIComponent(m[1]);if(u.startsWith('//'))u='https:'+u;
+  if(/^https?:/.test(u))out.push({t:a.textContent.trim(),u,x:s?s.textContent.trim():''})});
+ return out;
+}
+async function bing(q){
+ const out=[];doc(await get('https://www.bing.com/search?setlang=fr&q='+encodeURIComponent(q))).querySelectorAll('li.b_algo').forEach(r=>{
+  const a=r.querySelector('h2 a'),p=r.querySelector('.b_caption p,p');if(!a)return;
+  let u=a.getAttribute('href')||'';const m=u.match(/[?&]u=a1([^&]+)/);if(m){try{u=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))}catch{}}
+  if(/^https?:/.test(u))out.push({t:a.textContent.trim(),u,x:p?p.textContent.trim():''})});
+ return out;
+}
+async function news(q){
+ const d=doc(await get('https://news.google.com/rss/search?hl=fr&gl=FR&ceid=FR:fr&q='+encodeURIComponent(q+' when:2d')),'text/xml');
+ return [...d.querySelectorAll('item')].slice(0,8).map(i=>{const s=i.querySelector('source');
+  return{t:(i.querySelector('title')||{}).textContent||'',u:(i.querySelector('link')||{}).textContent||'',dt:((i.querySelector('pubDate')||{}).textContent||'').slice(5,16),src:s?s.textContent:'',pub:s?s.getAttribute('url'):'',news:true,x:''}}).filter(s=>s.t&&s.u);
+}
+async function readPage(s){
+ const h=await get(s.u);if(!h)return;const d=doc(h);
+ d.querySelectorAll('script,style,nav,footer,header,aside,form,noscript').forEach(n=>n.remove());
+ const t=[...new Set([...d.querySelectorAll('p')].map(p=>p.textContent.replace(/\s+/g,' ').trim()).filter(x=>x.length>70))].join(' ').slice(0,1800);
+ if(t.length>200)s.x=t;
+}
+async function loadSources(){try{return U&&U.sources?await U.sources():await(await fetch('sources.json')).json()}catch{return{confiance:[],actu:[],monde:[]}}}
+const norm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+// Lit directement les flux RSS des journaux choisis dans sources.json et garde les articles qui parlent du sujet.
+async function feeds(q,kw){
+ const nq=norm(q),cats=['actu','monde'];
+ if(/econom|bourse|entreprise|inflation|marche|banque|emploi|impot|finance/.test(nq))cats.push('eco');
+ if(/scien|espace|climat|physique|biolog|medic|sante|astro|nasa/.test(nq))cats.push('science');
+ if(/tech|intelligence artificielle|logiciel|smartphone|cyber|numerique|ordinateur/.test(nq))cats.push('tech');
+ const list=cats.flatMap(c=>SRC[c]||[]),words=norm(kw).split(/\s+/).filter(w=>w.length>3);
+ const res=await Promise.all(list.map(async f=>{
+  const d=doc(await get(f.rss),'text/xml');
+  return[...d.querySelectorAll('item,entry')].slice(0,30).map(i=>{
+   const g=s=>{const e=i.querySelector(s);return e?e.textContent:''},l=i.querySelector('link');
+   const t=g('title').trim(),x=g('description,summary,content').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+   const u=(l?(l.getAttribute('href')||l.textContent):'').trim(),h=norm(t+' '+x);
+   return{t,x,u,dt:g('pubDate,published,updated').slice(0,16),src:f.nom,feed:true,score:words.filter(w=>h.includes(w)).length}}).filter(s=>s.t&&s.u&&(!words.length||s.score>0))}));
+ return res.flat().sort((a,b)=>b.score-a.score).slice(0,4);
+}
 async function webSearch(q){
+ const kw=q.replace(/[?!.,;:()"]/g,' ').split(/\s+/).filter(w=>w.length>3&&!/^(peut|peux|dire|dis|moi|donne|explique|pouvez|voudrais|s'il|plaît)$/i.test(w)).slice(0,8).join(' ')||q;
+ SRC=await loadSources();
+ const isNews=NEWS.test(q),sites=(SRC.confiance||[]).slice(0,8).map(d=>'site:'+d).join(' OR ');
+ let[a,f,w,t]=await Promise.all([ddg(kw),isNews?feeds(q,kw):[],wiki(q),ddg(kw+' ('+sites+')')]);
+ let n=[];if(isNews&&!f.length)n=await news(kw.replace(/aujourd'?hui|maintenant/gi,'').trim()||kw);
+ if(!a.length)a=await bing(kw);
+ w.forEach(s=>s.wiki=true);
+ const seen=new Set(),all=[];
+ for(const s of[...f,...n,...t,...a,...w]){if(!s.u||seen.has(s.u))continue;seen.add(s.u);s.d=s.pub?host(s.pub):host(s.u);s.k=trusted(s.d);all.push(s)}
+ all.sort((x,y)=>y.k-x.k);const top=all.slice(0,6);
+ await Promise.all(top.filter(s=>!s.news&&!s.wiki).slice(0,3).map(readPage));
+ top.forEach(s=>{if(s.news)s.x=(s.src||s.d)+(s.dt?' · '+s.dt:'')});
+ const per=Math.floor(Math.max(2500,Math.min(9000,((PROF?PROF.ctx:S.ctx)-1000)*2.2))/Math.max(1,top.length));
+ top.forEach(s=>s.x=(s.x||'').slice(0,per));
+ return top;
+}
+async function wiki(q){
  const kw=q.replace(/[?!.,;:()"]/g,' ').split(/\s+/).filter(w=>w.length>3).slice(0,8).join(' ')||q,out=[];
  for(const lang of['fr','en']){
   try{

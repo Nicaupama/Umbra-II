@@ -5,6 +5,9 @@ contextBridge.exposeInMainWorld('umbra', {
   importFile: () => ipc.invoke('model:import'),
   start: (model, ctx, threads) => ipc.invoke('engine:start', model, ctx, threads),
   device: () => ipc.invoke('device:info'),
+  get: (url) => ipc.invoke('net:get', url),
+  sources: () => ipc.invoke('sources:get'),
+  openSources: () => ipc.invoke('sources:open'),
   stop: () => ipc.invoke('engine:stop'),
   onProgress: (cb) => ipc.on('model:progress', (_, p) => cb(p)),
 });

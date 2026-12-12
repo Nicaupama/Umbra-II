@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const { spawn, execFileSync } = require('child_process');
 const { once } = require('events');
 const os = require('os'), fs = require('fs'), path = require('path');
@@ -35,6 +35,19 @@ function battery() {
   } catch (e) {}
   return { present: false };
 }
+ipcMain.handle('net:get', async (_, url) => {
+  try {
+    if (!/^https?:\/\//.test(url)) return '';
+    const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(9000),
+      headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'Accept-Language': 'fr,en;q=0.8' } });
+    return r.ok ? (await r.text()).slice(0, 600000) : '';
+  } catch { return ''; }
+});
+const srcFile = () => path.join(app.getPath('userData'), 'sources.json');
+const srcDefault = () => path.join(__dirname, 'app', 'sources.json');
+const ensureSrc = () => { if (!fs.existsSync(srcFile())) fs.copyFileSync(srcDefault(), srcFile()); return srcFile(); };
+ipcMain.handle('sources:get', () => { try { return JSON.parse(fs.readFileSync(ensureSrc(), 'utf8')); } catch (e) { return JSON.parse(fs.readFileSync(srcDefault(), 'utf8')); } });
+ipcMain.handle('sources:open', () => shell.openPath(ensureSrc()));
 ipcMain.handle('model:list', list);
 ipcMain.handle('engine:stop', stop);
 ipcMain.handle('device:info', () => {
@@ -87,6 +100,8 @@ app.whenReady().then(() => {
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
   win.loadFile('app/index.html');
+  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
 });
 app.on('before-quit', stop);
 app.on('window-all-closed', () => app.quit());
