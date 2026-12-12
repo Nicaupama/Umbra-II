@@ -1,6 +1,9 @@
 package org.umbra.ii;
 import android.app.ActivityManager;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.BatteryManager;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.*;
@@ -15,9 +18,28 @@ public class UmbraPlugin extends Plugin {
   }
 
   @PluginMethod public void device(PluginCall c) {
+    Context x = getContext();
     ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
-    ((ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(mi);
-    JSObject o = new JSObject(); o.put("ramGb", Math.round(mi.totalMem / 1073741824.0)); c.resolve(o);
+    ((ActivityManager) x.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(mi);
+    JSObject o = new JSObject();
+    o.put("ramGb", Math.round(mi.totalMem / 1073741824.0));
+    o.put("cores", Runtime.getRuntime().availableProcessors());
+    boolean watch = x.getPackageManager().hasSystemFeature("android.hardware.type.watch");
+    o.put("type", watch ? "watch" : (x.getResources().getConfiguration().smallestScreenWidthDp >= 600 ? "tablet" : "phone"));
+    Intent i = x.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+    JSObject b = new JSObject();
+    b.put("present", i != null && i.getBooleanExtra("present", true));
+    if (i != null) {
+      int sc = Math.max(1, i.getIntExtra("scale", 100)), st = i.getIntExtra("status", 1), tp = i.getIntExtra("temperature", 0);
+      b.put("level", i.getIntExtra("level", 0) * 100 / sc);
+      b.put("charging", st == 2 || st == 5);
+      if (tp > 0) b.put("tempC", tp / 10.0);
+      try {
+        int hp = ((BatteryManager) x.getSystemService(Context.BATTERY_SERVICE)).getIntProperty(10); // santé % (Android 14+, si fourni)
+        if (hp > 0 && hp <= 100) b.put("health", hp);
+      } catch (Exception e) {}
+    }
+    o.put("battery", b); c.resolve(o);
   }
 
   @PluginMethod public void models(PluginCall c) {
@@ -33,8 +55,11 @@ public class UmbraPlugin extends Plugin {
       File exe = new File(getContext().getApplicationInfo().nativeLibraryDir, "libllama_server.so");
       if (!exe.exists()) { res(c, false, "error", "moteur absent de l'APK"); return; }
       int ctx = c.getInt("ctx", 4096);
-      proc = new ProcessBuilder(exe.getPath(), "-m", new File(dir(), c.getString("model")).getPath(),
-        "--host", "127.0.0.1", "--port", "8080", "-c", String.valueOf(ctx)).redirectErrorStream(true).start();
+      java.util.List<String> a = new java.util.ArrayList<>(java.util.Arrays.asList(exe.getPath(), "-m", new File(dir(), c.getString("model")).getPath(),
+        "--host", "127.0.0.1", "--port", "8080", "-c", String.valueOf(ctx)));
+      int th = c.getInt("threads", 0);
+      if (th > 0) { a.add("-t"); a.add(String.valueOf(th)); }
+      proc = new ProcessBuilder(a).redirectErrorStream(true).start();
       final Process p = proc;
       new Thread(() -> { try { byte[] b = new byte[4096]; while (p.getInputStream().read(b) >= 0) {} } catch (IOException e) {} }).start();
       res(c, true, null, null);

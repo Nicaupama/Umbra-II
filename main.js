@@ -1,5 +1,5 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
-const { spawn } = require('child_process');
+const { spawn, execFileSync } = require('child_process');
 const { once } = require('events');
 const os = require('os'), fs = require('fs'), path = require('path');
 let win, srv;
@@ -7,18 +7,35 @@ const dir = () => { const d = path.join(app.getPath('userData'), 'models'); fs.m
 const bin = () => path.join(app.isPackaged ? process.resourcesPath : __dirname, 'bin', process.platform === 'win32' ? 'llama-server.exe' : 'llama-server');
 const list = () => fs.readdirSync(dir()).filter(f => f.endsWith('.gguf'));
 const stop = () => { if (srv) { srv.kill(); srv = null; } };
+// Batterie : niveau, charge, santé (capacité actuelle / d'origine) quand le système la donne.
+function battery() {
+  try {
+    if (process.platform === 'linux') {
+      const d = '/sys/class/power_supply/', b = fs.readdirSync(d).find(n => /^BAT/.test(n));
+      if (!b) return { present: false };
+      const r = f => { try { return fs.readFileSync(d + b + '/' + f, 'utf8').trim(); } catch { return null; } };
+      const full = +(r('energy_full') || r('charge_full')), des = +(r('energy_full_design') || r('charge_full_design'));
+      return { present: true, level: +r('capacity'), charging: r('status') !== 'Discharging', health: full && des ? Math.round(100 * full / des) : null, tempC: null };
+    }
+    if (process.platform === 'win32') {
+      const ps = `$b=Get-CimInstance Win32_Battery|Select -First 1;if(!$b){'{"present":false}';exit};$f=(Get-CimInstance -Namespace root/wmi -ClassName BatteryFullChargedCapacity -EA 0|Select -First 1).FullChargedCapacity;$d=(Get-CimInstance -Namespace root/wmi -ClassName BatteryStaticData -EA 0|Select -First 1).DesignedCapacity;@{present=$true;level=$b.EstimatedChargeRemaining;charging=($b.BatteryStatus -ne 1);health=$(if($f -and $d){[int](100*$f/$d)}else{$null})}|ConvertTo-Json -Compress`;
+      return JSON.parse(execFileSync('powershell', ['-NoProfile', '-Command', ps], { encoding: 'utf8', timeout: 8000 }));
+    }
+  } catch (e) {}
+  return { present: false };
+}
 ipcMain.handle('model:list', list);
 ipcMain.handle('engine:stop', stop);
 ipcMain.handle('device:info', () => {
-  const ramGb = Math.round(os.totalmem() / 2 ** 30);
-  const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, 'catalog.json'), 'utf8'));
-  const pick = (catalog.find(m => m.minRam <= ramGb) || catalog[catalog.length - 1]).id;
-  return { ramGb, pick, catalog, platform: { win32: 'Windows', linux: 'Linux', darwin: 'Mac' }[process.platform] || process.platform };
+  const b = battery();
+  return { ramGb: Math.round(os.totalmem() / 2 ** 30), cores: os.cpus().length, battery: b, type: b.present ? 'laptop' : 'desktop',
+    catalog: JSON.parse(fs.readFileSync(path.join(__dirname, 'catalog.json'), 'utf8')),
+    platform: { win32: 'Windows', linux: 'Linux', darwin: 'Mac' }[process.platform] || process.platform };
 });
-ipcMain.handle('engine:start', (_, model, ctx = 4096) => {
+ipcMain.handle('engine:start', (_, model, ctx = 4096, threads = 0) => {
   stop();
   if (!fs.existsSync(bin())) return { ok: false, error: 'llama-server introuvable dans le dossier bin/' };
-  srv = spawn(bin(), ['-m', path.join(dir(), model), '--host', '127.0.0.1', '--port', '8080', '-c', String(ctx)], { windowsHide: true });
+  srv = spawn(bin(), ['-m', path.join(dir(), model), '--host', '127.0.0.1', '--port', '8080', '-c', String(ctx), ...(threads ? ['-t', String(threads)] : [])], { windowsHide: true });
   srv.on('exit', () => { srv = null; });
   return { ok: true };
 });

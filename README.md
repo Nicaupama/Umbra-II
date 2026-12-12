@@ -24,3 +24,7 @@ Double-clique sur `CREER-EXE.bat` (Node.js doit être installé). L’installeur
 ## Site de téléchargement (GitHub Pages)
 Le site est dans `docs/`. Dans ton dépôt : **Settings → Pages → Source : Deploy from a branch → main → /docs → Save**.
 Il sera en ligne sur `https://TON-PSEUDO.github.io/umbra-ii/` (dépôt public). Il détecte l'appareil et trouve tout seul la dernière release.
+
+## Choix du modèle selon l'appareil
+Fixe/secteur : le plus puissant. Portable, téléphone, tablette : un cran plus léger (deux pour téléphone/tablette), encore moins si la batterie est usée (< 80 %), chaude ou faible. Threads réduits, pause automatique si l'appareil chauffe ou que la batterie est presque vide. Montre ou moins de 3 Go de RAM : mode distant.
+Les modèles de moins de 2B utilisent la recherche internet (Wikipédia) et ne fonctionnent pas hors ligne. Voir `catalog.json` (`tier`, `web`).

@@ -7,14 +7,13 @@
     models: async () => (await P.models()).files,
     download: (url) => P.download({ url }),
     importFile: async () => ({ ok: false }),
-    start: (model, ctx) => P.start({ model, ctx }),
+    start: (model, ctx, threads) => P.start({ model, ctx, threads }),
     stop: () => P.stop(),
     onProgress: (cb) => P.addListener('progress', cb),
     device: async () => {
-      const { ramGb } = await P.device();
+      const d = await P.device();
       const catalog = await (await fetch('catalog.json')).json();
-      const pick = (catalog.find(m => m.minRam <= ramGb) || catalog[catalog.length - 1]).id;
-      return { ramGb, pick, catalog, platform: 'Android' };
+      return { ...d, catalog, platform: 'Android' };
     },
   };
 })();

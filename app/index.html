@@ -65,14 +65,16 @@ progress{width:100%;height:4px;margin-top:8px;accent-color:var(--ac)}
  <label>URL DU SERVEUR (compatible OpenAI)</label><input id="url">
  <label>PROMPT SYSTÈME</label><textarea id="sys" rows="3"></textarea>
  <div class="row"><div><label>TEMPÉRATURE</label><input id="temp" type="number" step="0.1" min="0" max="2"></div><div><label>CONTEXTE (tokens)</label><input id="ctx" type="number" step="512" min="512"></div></div>
+ <label>PROFIL ÉNERGIE (appliqué au prochain démarrage)</label><select id="mode"><option value="auto">Auto : selon batterie et chaleur</option><option value="eco">Économie : plus léger, moins chaud</option><option value="perf">Performance : le plus puissant</option></select>
  <div class="row" style="margin-top:18px"><button id="ok" type="button">Fermer</button></div>
 </dialog>
 <script src="android-shim.js"></script>
 <dialog id="setup"><h2>PREMIER LANCEMENT</h2>
 <svg class="lg" style="width:64px;height:64px;margin:0 auto 10px;display:block"><use href="#lg"/></svg>
-<div class="hint" id="dev"></div>
+<div class="hint" id="dev"></div><div class="hint" id="why" style="color:var(--ac)"></div>
 <label>MODÈLE RECOMMANDÉ POUR TON APPAREIL</label><select id="cat"></select>
 <div class="row"><button id="sgo" type="button" style="background:var(--ac);color:#06100f;border:0;font-weight:600">Télécharger</button></div>
+<div class="row"><button id="skeep" type="button" hidden>Garder le modèle actuel</button></div>
 <label>OU DEPUIS MON PC (même Wi-Fi)</label><input id="spc" placeholder="http://192.168.1.20:8000/modele.gguf">
 <div class="row"><button id="spcb" type="button">Depuis le PC</button><button id="simp" type="button">Importer un .gguf</button></div>
 <progress id="sprog" value="0" max="1" hidden></progress><div class="hint" id="smsg">Aucun compte nécessaire. Si le téléchargement s’interrompt, relance : il reprend où il s’est arrêté.</div>
@@ -100,16 +102,23 @@ async function ask(txt){
   if(!chat())newChat();const c=chat();
   c.msgs.push({role:'user',content:txt});if(c.msgs.length===1)c.title=txt.slice(0,40);
   const a={role:'assistant',content:''};c.msgs.push(a);render();
-  ctl=new AbortController();$('send').textContent='Stop';
+  ctl=new AbortController();$('send').textContent='Stop';let srcTxt='',srcs=[];
   try{
+    if(webMode){
+      if(!navigator.onLine){a.content='⚠ Ce petit modèle a besoin d’internet pour répondre correctement. Connecte-toi, ou installe un modèle plus gros dans Réglages.';ctl=null;$('send').textContent='Envoyer';save();render();return}
+      a.content='🔎 Recherche sur internet…';render();
+      srcs=await webSearch(txt);a.content='';
+      if(srcs.length)srcTxt='\n\nSources trouvées sur internet (appuie-toi dessus et cite leur titre ; si elles ne répondent pas, dis-le) :\n'+srcs.map((s,i)=>'['+(i+1)+'] '+s.t+' : '+s.x).join('\n');
+    }
     const r=await fetch(S.url.replace(/\/$/,'')+'/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({stream:true,temperature:+S.temp,messages:[{role:'system',content:S.sys},...c.msgs.slice(0,-1)]})});
+     body:JSON.stringify({stream:true,temperature:+S.temp,messages:[{role:'system',content:S.sys+srcTxt},...c.msgs.slice(0,-1)]})});
     if(!r.ok)throw new Error('HTTP '+r.status);
     const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
     for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
      for(const l of ls){if(!l.startsWith('data: ')||l.includes('[DONE]'))continue;try{a.content+=JSON.parse(l.slice(6)).choices[0].delta.content||''}catch{}}
      const el=$('m'+(c.msgs.length-1));if(el){el.innerHTML=md(a.content);$('msgs').scrollTop=1e9}}
   }catch(e){if(e.name!=='AbortError')a.content+=(a.content?'\n\n':'')+'⚠ Moteur injoignable ('+e.message+'). Ouvre Réglages et démarre un modèle.'}
+  if(srcs.length)a.content+='\n\nSources :\n'+srcs.map((s,i)=>'['+(i+1)+'] '+s.t+' — '+s.u).join('\n');
   ctl=null;$('send').textContent='Envoyer';save();render();
 }
 $('f').onsubmit=e=>{e.preventDefault();if(ctl)return ctl.abort();const t=$('in').value.trim();if(!t)return;$('in').value='';$('in').style.height='';ask(t)};
@@ -119,29 +128,78 @@ $('new').onclick=newChat;$('menu').onclick=()=>$('side').classList.toggle('open'
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(chats,null,1)],{type:'application/json'}));a.download='umbra-conversations.json';a.click()};
 $('imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());const ids=new Set(chats.map(c=>c.id));chats=[...chats,...d.filter(c=>c.id&&!ids.has(c.id))];save();render()}catch{alert('Fichier invalide')}};i.click()};
 // réglages
-const fill=()=>{$('url').value=S.url;$('sys').value=S.sys;$('temp').value=S.temp;$('ctx').value=S.ctx};
+const fill=()=>{$('url').value=S.url;$('sys').value=S.sys;$('temp').value=S.temp;$('ctx').value=S.ctx;$('mode').value=S.mode||'auto'};
 $('cfg').onclick=async()=>{fill();if(U){$('mdl').hidden=false;await refresh()}$('dlg').showModal()};
-$('ok').onclick=()=>{S={url:$('url').value||DEF.url,sys:$('sys').value,temp:$('temp').value,ctx:+$('ctx').value||4096};save();$('dlg').close()};
+$('ok').onclick=()=>{S={url:$('url').value||DEF.url,sys:$('sys').value,temp:$('temp').value,ctx:+$('ctx').value||4096,mode:$('mode').value};save();$('dlg').close()};
 async function refresh(){const m=await U.models();$('msel').innerHTML=m.length?m.map(x=>`<option>${esc(x)}</option>`).join(''):'<option value="">Aucun modèle — importe-en un ci-dessous</option>'}
 if(U){U.onProgress(p=>{$('prog').hidden=false;$('prog').max=p.total||1;$('prog').value=p.got;$('mmsg').textContent=p.name+' — '+(p.got/1e6|0)+' Mo'+(p.total?' / '+(p.total/1e6|0)+' Mo':'')});
  $('mstart').onclick=async()=>{const m=$('msel').value;if(!m)return;S.ctx=+$('ctx').value||S.ctx;const r=await U.start(m,S.ctx);$('mmsg').textContent=r.ok?'Chargement du modèle… le voyant passera au vert.':r.error};
  $('mimp').onclick=async()=>{const r=await U.importFile();if(r.ok){await refresh();$('mmsg').textContent=r.name+' importé.'}};
  $('mdl-btn').onclick=async()=>{const u=$('murl').value.trim();if(!u)return;$('mmsg').textContent='Téléchargement…';const r=await U.download(u);$('prog').hidden=true;$('mmsg').textContent=r.ok?r.name+' prêt.':'Erreur : '+r.error;if(r.ok)refresh()}}
 // statut
-async function ping(){try{const r=await fetch(S.url.replace(/\/$/,'')+'/health',{signal:AbortSignal.timeout(2000)});const ok=r.ok;$('dot').className='dot'+(ok?' ok':'');$('st').textContent=ok?'moteur prêt':'chargement…'}catch{$('dot').className='dot';$('st').textContent='hors ligne'}}
+async function ping(){try{const r=await fetch(S.url.replace(/\/$/,'')+'/health',{signal:AbortSignal.timeout(2000)});const ok=r.ok;$('dot').className='dot'+(ok?' ok':'');$('st').textContent=(ok?'moteur prêt':'chargement…')+(webMode?' · web':'')}catch{$('dot').className='dot';$('st').textContent='hors ligne'}}
+const base=u=>decodeURIComponent(u.split('?')[0].split('/').pop());
+let CAT=[],PROF=null,webMode=false;
+// Choisit le modèle selon RAM, type d’appareil, batterie (niveau, santé, chaleur) et profil énergie.
+function choose(d,cat,mode){
+ const why=[],b=d.battery||{};
+ const fits=cat.filter(m=>m.minRam<=d.ramGb).sort((a,b)=>b.tier-a.tier);
+ if(d.type==='watch')return{remote:true,why:['Montre : trop limitée pour une IA locale. Utilise le mode distant (ton téléphone ou ton PC).']};
+ if(!fits.length)return{remote:true,why:['Moins de 3 Go de RAM : mode distant uniquement (URL d’un serveur dans Réglages).']};
+ let drop=0;
+ if(mode==='eco'){drop=1;why.push('Profil Économie : modèle plus léger.')}
+ else if(mode!=='perf'&&b.present){
+  drop=1;why.push('Appareil sur batterie : modèle plus léger pour limiter chaleur et consommation.');
+  if(d.type==='phone'||d.type==='tablet'){drop++;why.push('Téléphone/tablette (refroidissement limité) : on vise un modèle sobre qui reste stable avec le temps.')}
+  if(b.health!=null&&b.health<80){drop++;why.push('Batterie usée ('+b.health+' % de sa capacité) : encore plus léger.')}
+  if(b.tempC!=null&&b.tempC>=38){drop++;why.push('Batterie chaude ('+Math.round(b.tempC)+' °C) : encore plus léger.')}
+  if(!b.charging&&b.level!=null&&b.level<20){drop++;why.push('Batterie faible ('+b.level+' %) : encore plus léger.')}
+ }
+ const model=fits[Math.min(drop,fits.length-1)];
+ const eco=b.present&&mode!=='perf'||mode==='eco';
+ if(model.web)why.push('Ce petit modèle utilise la recherche internet pour mieux répondre : il ne fonctionne pas hors ligne.');
+ return{model,why,threads:eco?Math.max(2,Math.floor((d.cores||4)/2)):0,ctx:eco?3072:S.ctx};
+}
+// Recherche internet sans clé (Wikipédia FR puis EN).
+async function webSearch(q){
+ const kw=q.replace(/[?!.,;:()"]/g,' ').split(/\s+/).filter(w=>w.length>3).slice(0,8).join(' ')||q,out=[];
+ for(const lang of['fr','en']){
+  try{
+   const u='https://'+lang+'.wikipedia.org/w/api.php?action=query&generator=search&gsrlimit=3&prop=extracts&exintro=1&explaintext=1&exchars=600&format=json&origin=*&gsrsearch='+encodeURIComponent(kw);
+   const j=await(await fetch(u,{signal:AbortSignal.timeout(7000)})).json();
+   Object.values(j.query?.pages||{}).sort((x,y)=>x.index-y.index).forEach(p=>p.extract&&out.push({t:p.title,x:p.extract.replace(/\s+/g,' '),u:'https://'+lang+'.wikipedia.org/?curid='+p.pageid}));
+   if(out.length>=3)break;
+  }catch{}
+ }
+ return out.slice(0,4);
+}
+function useModel(f,m){webMode=!!(m&&m.web);return U.start(f,PROF?PROF.ctx:S.ctx,PROF?PROF.threads:0)}
 async function boot(){
  if(!U)return;
- const d=await U.device(),have=await U.models();
- if(have.length){U.start(have[0],S.ctx);return}
- $('dev').textContent='Appareil : '+d.platform+' · '+d.ramGb+' Go de RAM';
- $('cat').innerHTML=d.catalog.map(m=>`<option value="${m.url}" ${m.id===d.pick?'selected':''}>${esc(m.name)} — ${m.sizeGb} Go (RAM min. ${m.minRam} Go)</option>`).join('');
+ const d=await U.device(),have=await U.models();CAT=d.catalog;
+ const r=choose(d,CAT,S.mode||'auto'),b=d.battery||{};
+ $('dev').textContent='Appareil : '+d.platform+' ('+({phone:'téléphone',tablet:'tablette',laptop:'ordinateur portable',desktop:'ordinateur fixe',watch:'montre'}[d.type]||d.type)+') · '+d.ramGb+' Go de RAM'+(b.present?' · batterie '+b.level+' %'+(b.health?' (santé '+b.health+' %)':''):'');
+ $('why').innerHTML=r.why.map(esc).join('<br>');
+ if(r.remote){$('cat').innerHTML='';$('sgo').disabled=true;$('setup').showModal();return}
+ PROF=r;
+ const mine=have.map(f=>({f,m:CAT.find(c=>base(c.url)===f)})).filter(x=>x.m).sort((x,y)=>y.m.tier-x.m.tier);
+ const ok=mine.find(x=>x.m.tier<=r.model.tier),unk=have.find(f=>!CAT.some(c=>base(c.url)===f));
+ if(ok){useModel(ok.f,ok.m);return}
+ if(unk){useModel(unk,null);return}
+ $('cat').innerHTML=CAT.filter(m=>m.minRam<=d.ramGb).sort((x,y)=>y.tier-x.tier).map(m=>`<option value="${m.url}" ${m.id===r.model.id?'selected':''}>${esc(m.name)} — ${m.sizeGb} Go${m.id===r.model.id?' · recommandé':''}${m.web?' · avec recherche internet':''}</option>`).join('');
+ if(mine.length){$('why').innerHTML+='<br>Le modèle installé est trop lourd pour l’état actuel de ton appareil.';$('skeep').hidden=false;$('skeep').onclick=()=>{$('setup').close();useModel(mine[0].f,mine[0].m)}}
  $('setup').showModal();
 }
 async function fetchModel(url){
  $('sprog').hidden=false;$('smsg').textContent='Téléchargement…';
  const r=await U.download(url);
- if(r.ok){$('setup').close();await U.start(r.name,S.ctx)}else $('smsg').textContent='Erreur : '+r.error+' — relance pour reprendre.';
+ if(r.ok){$('setup').close();useModel(r.name,CAT.find(c=>base(c.url)===r.name)||null)}else $('smsg').textContent='Erreur : '+r.error+' — relance pour reprendre.';
 }
+let paused=false;
+// Garde-fou : si l'appareil chauffe ou que la batterie est presque vide, l'IA se met en pause.
+setInterval(async()=>{if(!U)return;try{const b=(await U.device()).battery||{};
+ const bad=b.present&&((b.tempC!=null&&b.tempC>=44)||(!b.charging&&b.level!=null&&b.level<=10));
+ if(bad){if(!paused){paused=true;U.stop();alert('Batterie faible ou appareil trop chaud : Umbra II met l’IA en pause pour protéger la batterie. Relance-la depuis les Réglages.')}}else paused=false}catch{}},60000);
 if(U){U.onProgress(p=>{$('sprog').hidden=false;$('sprog').max=p.total||1;$('sprog').value=p.got;$('smsg').textContent=(p.got/1e6|0)+' Mo'+(p.total?' / '+(p.total/1e6|0)+' Mo ('+Math.round(p.got/p.total*100)+' %)':'')});
  $('sgo').onclick=()=>fetchModel($('cat').value);
  $('spcb').onclick=()=>{const u=$('spc').value.trim();if(u)fetchModel(u)};
