@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('umbra', {
   start: (model, ctx, threads) => ipc.invoke('engine:start', model, ctx, threads),
   device: () => ipc.invoke('device:info'),
   get: (url) => ipc.invoke('net:get', url),
+  getBin: (url) => ipc.invoke('net:bin', url),
   sources: () => ipc.invoke('sources:get'),
   openSources: () => ipc.invoke('sources:open'),
   stop: () => ipc.invoke('engine:stop'),

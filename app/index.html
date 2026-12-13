@@ -42,14 +42,26 @@ input,select,dialog textarea{width:100%;background:var(--bg);border:1px solid va
 .row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1}.hint{font-size:12px;color:var(--dim);margin-top:6px}
 progress{width:100%;height:4px;margin-top:8px;accent-color:var(--ac)}
 @media(max-width:760px){aside{position:fixed;inset:0 auto 0 0;z-index:5;transform:translateX(-100%)}aside.open{transform:none}#menu{display:block}}
+#urg{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column}#urg[hidden]{display:none}
+.ub{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ln);flex-wrap:wrap}.ub>b{color:#ff6b7a;font:600 13px var(--mono);letter-spacing:.15em}
+#utabs{flex:1;display:flex;gap:6px;flex-wrap:wrap}#utabs button.on{border-color:#ff6b7a;color:#fff}
+#ubody{flex:1;overflow:auto;padding:16px;max-width:760px;width:100%;margin:0 auto}
+.ucall{display:flex;gap:16px;align-items:center;padding:14px 16px;margin-bottom:10px;background:var(--p);border:1px solid var(--ln);border-radius:12px;color:var(--tx);text-decoration:none}
+.ucall b{font:600 26px var(--mono);color:#ff6b7a;min-width:76px}.ucall small{display:block;color:var(--dim);font-size:12px}
+details{background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:12px 16px;margin-bottom:10px}summary{cursor:pointer;font-weight:600}details ol{margin:10px 0 0 20px}details li{margin-bottom:6px}
+.ck{display:flex;gap:10px;align-items:center;margin:0;padding:8px 0;font:inherit;letter-spacing:0;color:var(--tx)}.ck input{width:auto}.bd.local{color:var(--ok)}
+#lamp{position:fixed;inset:0;z-index:30}#lamp[hidden]{display:none}
+#crit{background:#3a1218;color:#ffd7db;padding:8px 14px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#crit[hidden]{display:none}
 a{color:var(--ac)}.bd{font:11px var(--mono);margin-top:6px;color:var(--dim)}.bd.ok{color:var(--ok)}.bd.none,.bd.off{color:#e0a030}#webbtn{padding:4px 10px;font-size:12px}.lg{width:26px;height:26px}.empty .lg{width:110px;height:110px;margin-bottom:20px}</style></head><body><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#34ffd2"/><stop offset="1" stop-color="#00b08a"/></linearGradient></defs><symbol id="lg" viewBox="200 200 850 850"><circle cx="627" cy="611" r="400" fill="url(#g)"/><circle cx="703" cy="587" r="328" fill="#0b2027"/></symbol></svg>
 <aside id="side">
  <div class="brand" style="display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center"><svg class="lg" style="grid-row:span 2"><use href="#lg"/></svg>UMBRA II<small>IA LOCALE · PRIVÉE</small></div>
  <div style="padding:0 12px 8px"><button id="new" style="width:100%">+ Nouvelle conversation</button></div>
+ <div style="padding:0 12px 8px"><button id="urgbtn" style="width:100%;border-color:#ff6b7a;color:#ff6b7a">🚨 Urgence</button></div>
  <div id="list"></div>
  <div class="foot"><button id="exp">Exporter</button><button id="imp">Importer</button><button id="cfg">Réglages</button></div>
 </aside>
 <main>
+ <div id="crit" hidden><span id="critm"></span><button id="critU" type="button">Ouvrir Urgence</button><button id="critR" type="button">Relancer l’IA</button></div>
  <header><button id="menu">☰</button><div class="t" id="title">—</div><button id="webbtn" title="Recherche internet"></button><span class="dot" id="dot"></span><span id="st" style="font:11px var(--mono);color:var(--dim)">hors ligne</span></header>
  <div id="msgs"><div class="w" id="w"></div></div>
  <form id="f"><div class="box"><textarea id="in" rows="1" placeholder="Écris ici… (Entrée pour envoyer)"></textarea><button id="send" type="submit">Envoyer</button></div></form>
@@ -69,6 +81,10 @@ a{color:var(--ac)}.bd{font:11px var(--mono);margin-top:6px;color:var(--dim)}.bd.
  <div class="row" style="margin-top:18px"><button id="srcbtn" type="button">Modifier mes sources web</button><button id="ok" type="button">Fermer</button></div>
 </dialog>
 <script src="android-shim.js"></script>
+<div id="urg" hidden><div class="ub"><b>🚨 URGENCE · HORS-LIGNE</b><div id="utabs"></div><button id="uclose">✕ Fermer</button></div><div id="ubody"></div></div>
+<div id="lamp" hidden></div>
+<script src="urgence.js"></script>
+<script src="borders.js"></script>
 <dialog id="setup"><h2>PREMIER LANCEMENT</h2>
 <svg class="lg" style="width:64px;height:64px;margin:0 auto 10px;display:block"><use href="#lg"/></svg>
 <div class="hint" id="dev"></div><div class="hint" id="why" style="color:var(--ac)"></div>
@@ -91,7 +107,7 @@ const md=t=>esc(t.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').trim()).split(/```
 const chat=()=>chats.find(c=>c.id===cur);
 function badge(m){
   if(m.role!=='assistant'||!m.web)return '';
-  const s={ok:'🌐 Basé sur '+m.n+' source'+(m.n>1?'s':'')+' web'+(m.k?' dont '+m.k+' fiable'+(m.k>1?'s':''):', aucune reconnue comme fiable')+' (liste sous la réponse)',none:'⚠ Aucune source trouvée : réponse non vérifiée',off:'⚠ Sans internet : réponse du modèle seul, elle peut contenir des erreurs'}[m.web];
+  const s={ok:'🌐 Basé sur '+m.n+' source'+(m.n>1?'s':'')+' web'+(m.k?' dont '+m.k+' fiable'+(m.k>1?'s':''):', aucune reconnue comme fiable')+' (liste sous la réponse)',none:'⚠ Aucune source trouvée : réponse non vérifiée',local:'📋 Guide d’urgence intégré (hors-ligne) : ne remplace ni le 15/112 ni une formation',off:'⚠ Sans internet : réponse du modèle seul, elle peut contenir des erreurs'}[m.web];
   return '<div class="bd '+m.web+'">'+s+'</div>';
 }
 function render(){
@@ -104,18 +120,21 @@ function render(){
 }
 function newChat(){const c={id:Date.now().toString(36),title:'Nouvelle conversation',msgs:[]};chats.unshift(c);cur=c.id;save();render();$('in').focus()}
 async function ask(txt){
+  if(crit===1){alert('Batterie critique : l’IA est en pause. Utilise l’onglet Urgence, ou « Relancer l’IA » dans la bannière rouge.');$('in').value=txt;return}
   if(!chat())newChat();const c=chat();
   c.msgs.push({role:'user',content:txt});if(c.msgs.length===1)c.title=txt.slice(0,40);
   const a={role:'assistant',content:''};c.msgs.push(a);render();
   ctl=new AbortController();$('send').textContent='Stop';let srcTxt='',srcs=[],tried=false;
   try{
-    if(webOn()&&(navigator.onLine||webMode)){
+    const loc=localGuides(txt);
+    if(!navigator.onLine&&loc.length){tried=true;srcs=loc;srcTxt=localPrompt(srcs)}
+    else if(webOn()&&(navigator.onLine||webMode)){
       if(!navigator.onLine){a.content='⚠ Ce petit modèle a besoin d’internet pour répondre correctement. Connecte-toi, ou installe un modèle plus gros dans Réglages.';ctl=null;$('send').textContent='Envoyer';save();render();return}
       tried=true;a.content='🔎 Recherche sur internet…';render();
       srcs=await webSearch(txt);a.content='';
       if(srcs.length)srcTxt='\n\nDate du jour : '+new Date().toLocaleDateString('fr-FR',{dateStyle:'full'})+'.\nSources trouvées sur internet. Réponds en t’appuyant sur elles et cite leur numéro [n]. Donne la priorité aux sources « fiables » ; si elles se contredisent, ne répondent pas à la question ou ne sont pas vérifiées, dis-le clairement et n’invente rien :\n'+srcs.map((s,i)=>'['+(i+1)+'] '+s.t+' ('+s.d+(s.k?', source fiable':', source non vérifiée')+(s.dt?', '+s.dt:'')+') : '+s.x).join('\n');
     }
-    a.web=tried?(srcs.length?'ok':'none'):'off';a.n=srcs.length;a.k=srcs.filter(s=>s.k).length;
+    a.web=(!navigator.onLine&&loc.length)?'local':tried?(srcs.length?'ok':'none'):'off';a.n=srcs.length;a.k=srcs.filter(s=>s.k).length;
     if(tried&&!srcs.length)srcTxt='\n\nAucune source trouvée sur internet pour cette question : précise que ta réponse n’est pas vérifiée et dis clairement quand tu n’es pas sûr.';
     else if(!tried)srcTxt='\n\nTu n’as pas accès à internet pour cette réponse : dis clairement quand tu n’es pas sûr et ne prétends pas avoir vérifié.';
     const r=await fetch(S.url.replace(/\/$/,'')+'/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},
@@ -126,7 +145,7 @@ async function ask(txt){
      for(const l of ls){if(!l.startsWith('data: ')||l.includes('[DONE]'))continue;try{a.content+=JSON.parse(l.slice(6)).choices[0].delta.content||''}catch{}}
      const el=$('m'+(c.msgs.length-1));if(el){el.innerHTML=md(a.content);$('msgs').scrollTop=1e9}}
   }catch(e){if(e.name!=='AbortError')a.content+=(a.content?'\n\n':'')+'⚠ Moteur injoignable ('+e.message+'). Ouvre Réglages et démarre un modèle.'}
-  if(srcs.length)a.content+='\n\nSources :\n'+srcs.map((s,i)=>'['+(i+1)+'] '+(s.k?'✔ ':'')+s.t+' — '+s.u).join('\n');
+  if(srcs.length)a.content+='\n\nSources :\n'+srcs.map((s,i)=>'['+(i+1)+'] '+(s.k?'✔ ':'')+s.t+(s.u?' — '+s.u:'')).join('\n');
   ctl=null;$('send').textContent='Envoyer';save();render();
 }
 $('f').onsubmit=e=>{e.preventDefault();if(ctl)return ctl.abort();const t=$('in').value.trim();if(!t)return;$('in').value='';$('in').style.height='';ask(t)};
@@ -239,7 +258,7 @@ async function webSearch(q){
  top.forEach(s=>{if(s.news)s.x=(s.src||s.d)+(s.dt?' · '+s.dt:'')});
  const per=Math.floor(Math.max(2500,Math.min(9000,((PROF?PROF.ctx:S.ctx)-1000)*2.2))/Math.max(1,top.length));
  top.forEach(s=>s.x=(s.x||'').slice(0,per));
- return top;
+ return[...localGuides(q),...top];
 }
 async function wiki(q){
  const kw=q.replace(/[?!.,;:()"]/g,' ').split(/\s+/).filter(w=>w.length>3).slice(0,8).join(' ')||q,out=[];
@@ -275,11 +294,118 @@ async function fetchModel(url){
  const r=await U.download(url);
  if(r.ok){$('setup').close();useModel(r.name,CAT.find(c=>base(c.url)===r.name)||null)}else $('smsg').textContent='Erreur : '+r.error+' — relance pour reprendre.';
 }
-let paused=false;
-// Garde-fou : si l'appareil chauffe ou que la batterie est presque vide, l'IA se met en pause.
+let crit=0;
+const crUI=b=>{$('crit').hidden=crit!==1;if(crit===1)$('critm').textContent='🔋 '+(b.tempC>=44?'Appareil trop chaud':'Batterie critique ('+Math.round(b.level)+' %)')+' : l’IA est en pause pour économiser l’énergie. Les guides d’urgence restent disponibles.'};
+// Mode batterie critique : sous 15 % (ou appareil trop chaud) l'IA se met en pause ; elle reprend toute seule quand ça va mieux.
 setInterval(async()=>{if(!U)return;try{const b=(await U.device()).battery||{};
- const bad=b.present&&((b.tempC!=null&&b.tempC>=44)||(!b.charging&&b.level!=null&&b.level<=10));
- if(bad){if(!paused){paused=true;U.stop();alert('Batterie faible ou appareil trop chaud : Umbra II met l’IA en pause pour protéger la batterie. Relance-la depuis les Réglages.')}}else paused=false}catch{}},60000);
+ const bad=b.present&&((b.tempC!=null&&b.tempC>=44)||(!b.charging&&b.level!=null&&b.level<=15));
+ const ok=!b.present||b.charging||(b.level!=null&&b.level>20&&!(b.tempC>=40));
+ if(bad&&crit===0){crit=1;U.stop();crUI(b);$('urg').hidden=false;urgTab('call')}
+ else if(ok&&crit!==0){const was=crit;crit=0;crUI(b);if(was===1)U.models().then(l=>l[0]&&U.start(l[0],S.ctx,S.threads))}}catch{}},60000);
+$('critU').onclick=()=>{$('urg').hidden=false;urgTab('call')};
+$('critR').onclick=()=>{crit=2;crUI({});U.models().then(l=>l[0]&&U.start(l[0],S.ctx,S.threads))};
+const FICHE=[['nom','Nom'],['sang','Groupe sanguin'],['allerg','Allergies'],['trait','Traitements en cours'],['c1','Contact d’urgence 1 (nom + téléphone)'],['c2','Contact d’urgence 2'],['med','Médecin traitant'],['cap','Centre antipoison de ma région (numéro)'],['adr','Adresse et repères pour les secours']];
+function urgTab(t){
+ stopLive();const D=window.URGENCE;let h='';
+ document.querySelectorAll('#utabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ if(t==='call')h='<p class="hint" style="margin-bottom:12px">Numéros pour la France. Dis où tu es, ce qui se passe, et ne raccroche pas avant qu’on te le dise.</p>'+D.numeros.map(n=>`<a class="ucall" href="tel:${n.n}"><b>${n.n}</b><span>${esc(n.t)}<small>${esc(n.d)}</small></span></a>`).join('');
+ if(t==='geste'||t==='sit')h=D.guides.filter(g=>g.cat===(t==='geste'?'geste':'situation')).map(g=>`<details><summary>${esc(g.t)}</summary><ol>${g.steps.map(s=>'<li>'+esc(s)+'</li>').join('')}</ol></details>`).join('')+'<p class="hint">'+esc(D.avert)+'</p>';
+ if(t==='sac'){const c=load('umbra.sac',{});h=D.sac.map((s,i)=>`<label class="ck"><input type="checkbox" data-i="${i}" ${c[i]?'checked':''}> ${esc(s)}</label>`).join('')}
+ if(t==='fiche'){const f=load('umbra.fiche',{});h=FICHE.map(([k,l])=>`<label>${esc(l)}</label><input data-f="${k}" value="${esc(f[k]||'')}">`).join('')+'<p class="hint">Enregistrée uniquement sur cet appareil. Montre-la aux secours si besoin.</p>'}
+ if(t==='meteo')h=meteoView();if(t==='outils')h=toolsView();
+ $('ubody').innerHTML=h;if(t==='meteo')meteoBind();if(t==='outils')toolsBind();
+ $('ubody').onchange=t==='sac'?e=>{const c=load('umbra.sac',{});c[e.target.dataset.i]=e.target.checked;localStorage.setItem('umbra.sac',JSON.stringify(c))}:null;
+ $('ubody').oninput=t==='fiche'?e=>{const f=load('umbra.fiche',{});f[e.target.dataset.f]=e.target.value;localStorage.setItem('umbra.fiche',JSON.stringify(f))}:null;
+}
+$('utabs').innerHTML=[['call','Appeler'],['geste','Gestes'],['sit','Situations'],['meteo','Météo'],['outils','Outils'],['sac','Mon sac'],['fiche','Ma fiche']].map(([k,l])=>`<button data-t="${k}">${l}</button>`).join('');
+$('utabs').onclick=e=>{if(e.target.dataset.t)urgTab(e.target.dataset.t)};
+$('urgbtn').onclick=()=>{$('urg').hidden=false;urgTab('call')};$('uclose').onclick=()=>{stopLive();$('urg').hidden=true};
+// ---- Outils (lampe, sons, boussole)
+let LIVE=[],AC=null;
+function stopLive(){LIVE.forEach(f=>f());LIVE=[];if(AC){try{AC.close()}catch{}AC=null}$('lamp').hidden=true;if(window._wl){try{window._wl.release()}catch{}window._wl=null}}
+$('lamp').onclick=stopLive;
+const toolsView=()=>`<div class="row" style="flex-wrap:wrap"><button data-l="#fff">🔦 Lampe blanche</button><button data-l="#c00">🔴 Lampe rouge</button><button data-l="sos">🆘 Flash SOS</button></div>
+<div class="row" style="flex-wrap:wrap;margin-top:10px"><button data-s="whistle">📣 Sifflet</button><button data-s="siren">🚨 Sirène</button><button data-s="stop">⏹ Stop son</button></div>
+<div style="text-align:center;margin:26px 0"><div id="comp" style="font:600 40px var(--mono)">—</div><div id="cdir" class="hint">Boussole</div><div id="needle" style="width:6px;height:90px;margin:14px auto;background:linear-gradient(#ff6b7a 50%,var(--dim) 50%);border-radius:3px;opacity:.3"></div></div>
+<p class="hint">Touche l’écran pour éteindre la lampe. Baisse la luminosité si tu veux économiser la batterie. Le volume du sifflet dépend du volume de l’appareil.</p>`;
+function toolsBind(){
+ document.querySelectorAll('[data-l]').forEach(b=>b.onclick=async()=>{const v=b.dataset.l,L=$('lamp');L.hidden=false;try{window._wl=await navigator.wakeLock.request('screen')}catch{}
+  if(v!=='sos'){L.style.background=v;return}
+  let alive=true,k=0;LIVE.push(()=>{alive=false});
+  const seq=[[1,200],[0,200],[1,200],[0,200],[1,200],[0,600],[1,600],[0,200],[1,600],[0,200],[1,600],[0,600],[1,200],[0,200],[1,200],[0,200],[1,200],[0,1400]];
+  (function step(){if(!alive)return;const[o,ms]=seq[k++%seq.length];L.style.background=o?'#fff':'#000';setTimeout(step,ms)})()});
+ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>sound(b.dataset.s));
+ const N=['N','NE','E','SE','S','SO','O','NO'];let got=0;
+ const h=e=>{let a=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.alpha!=null&&(e.absolute||e.type==='deviceorientationabsolute')?360-e.alpha:null);if(a==null)return;got=1;a=(a+360)%360;$('comp').textContent=Math.round(a)+'° '+N[Math.round(a/45)%8];$('needle').style.opacity=1;$('needle').style.transform='rotate('+(-a)+'deg)'};
+ addEventListener('deviceorientationabsolute',h);addEventListener('deviceorientation',h);
+ LIVE.push(()=>{removeEventListener('deviceorientationabsolute',h);removeEventListener('deviceorientation',h)});
+ setTimeout(()=>{if(!got&&$('cdir'))$('cdir').textContent='Pas de boussole sur cet appareil (ordinateur).'},1500);
+}
+function sound(k){if(AC){try{AC.close()}catch{}AC=null}if(k==='stop')return;
+ AC=new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);g.gain.value=1;o.type='square';o.frequency.value=k==='whistle'?3000:900;o.start();
+ if(k==='siren'){const t=setInterval(()=>{o.frequency.value=o.frequency.value>1000?800:1300},450);LIVE.push(()=>clearInterval(t))}}
+// ---- Météo : images radar et prévisions gardées sur l'appareil
+const MKEY='umbra.meteo',meteo=()=>load(MKEY,null),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const CITIES=[['Paris',48.86,2.35],['Lyon',45.76,4.84],['Marseille',43.3,5.37],['Toulouse',43.6,1.44],['Bordeaux',44.84,-0.58],['Nantes',47.22,-1.55],['Strasbourg',48.57,7.75],['Lille',50.63,3.06],['Rennes',48.11,-1.68],['Montpellier',43.61,3.88],['Nice',43.7,7.27],['Dijon',47.32,5.04],['Clermont-Ferrand',45.78,3.08],['Metz',49.12,6.18],['Mulhouse',47.75,7.34],['Colmar',48.08,7.36],['Besançon',47.24,6.02],['Brest',48.39,-4.49],['Limoges',45.83,1.26],['Tours',47.39,0.69],['Amiens',49.89,2.3],['Rouen',49.44,1.1],['Reims',49.26,4.03],['Grenoble',45.19,5.72],['Perpignan',42.7,2.9],['Bâle',47.56,7.59],['Genève',46.2,6.15],['Bruxelles',50.85,4.35],['Luxembourg',49.61,6.13],['Stuttgart',48.78,9.18],['Milan',45.46,9.19],['Madrid',40.42,-3.7],['Londres',51.51,-0.13]];
+const tileXY=(lat,lon,z)=>{const n=2**z,r=lat*Math.PI/180;return[(lon+180)/360*n,(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n]};
+async function getImg(u){try{if(U&&U.getBin)return await U.getBin(u);const r=await fetch(u);if(!r.ok)return'';const b=await r.blob();return await new Promise(f=>{const fr=new FileReader();fr.onload=()=>f(fr.result);fr.readAsDataURL(b)})}catch{return''}}
+async function meteoRefresh(force){
+ const m=meteo();if(!m||!navigator.onLine||window._mbusy)return;if(!force&&Date.now()-(m.saved||0)<10*60e3)return;
+ window._mbusy=1;
+ try{
+  const idx=JSON.parse(await get('https://api.rainviewer.com/public/weather-maps.json')||'null');
+  const past=((idx&&idx.radar&&idx.radar.past)||[]).filter((f,i,a)=>(a.length-1-i)%2===0).slice(-6);
+  const z=6,[fx,fy]=tileXY(m.lat,m.lon,z),x0=Math.floor(fx)-1,y0=Math.floor(fy)-1,have={};(m.frames||[]).forEach(f=>have[f.t]=f);
+  const frames=[];
+  for(const f of past){
+   if(have[f.time]){frames.push(have[f.time]);continue}
+   const c=document.createElement('canvas');c.width=c.height=768;const g=c.getContext('2d');let ok=0;
+   for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+    const d=await getImg(idx.host+f.path+'/256/'+z+'/'+(x0+i)+'/'+(y0+j)+'/2/1_1.png');
+    if(d)await new Promise(r=>{const im=new Image();im.onload=()=>{g.drawImage(im,i*256,j*256);ok++;r()};im.onerror=r;im.src=d});
+    await sleep(350)}
+   if(ok>=5)frames.push({t:f.time,img:c.toDataURL('image/png')})}
+  let fc=null;try{fc=JSON.parse(await get('https://api.open-meteo.com/v1/forecast?latitude='+m.lat+'&longitude='+m.lon+'&hourly=temperature_2m,precipitation,wind_gusts_10m&forecast_days=2&timezone=auto&wind_speed_unit=kmh'))}catch{}
+  try{localStorage.setItem(MKEY,JSON.stringify({...m,frames:frames.length?frames:(m.frames||[]),fc:fc||m.fc,saved:Date.now(),x0,y0,z}))}catch{}
+ }finally{window._mbusy=0}
+}
+function meteoView(){
+ if(!meteo())return'<p class="hint">Entre ta ville (une fois, avec internet). L’app garde ensuite les dernières images radar et les prévisions sur cet appareil, pour les consulter même sans réseau.</p><input id="mcity" placeholder="Ville"><div class="row"><button id="mgo" type="button">Enregistrer</button></div><div id="mmsg" class="hint"></div>';
+ return'<div id="minfo" style="margin-bottom:8px"></div><canvas id="mcv" width="768" height="768" style="width:100%;max-width:560px;border:1px solid var(--ln);border-radius:12px;background:#07161b"></canvas><div id="mmot" style="margin:8px 0"></div><div class="row"><button id="mref" type="button">Mettre à jour</button><button id="mchg" type="button">Changer de ville</button></div><div id="mfc"></div><p class="hint">Radar : <a href="https://www.rainviewer.com/" target="_blank">RainViewer</a> · Prévisions : <a href="https://open-meteo.com/" target="_blank">Open-Meteo.com</a>. Ces images datent de la dernière connexion : regarde l’heure affichée. Elles ne remplacent ni la vigilance Météo-France ni le 112.</p>'}
+function meteoBind(){
+ const m=meteo();
+ if(!m){$('mgo').onclick=async()=>{const q=$('mcity').value.trim();if(!q)return;$('mmsg').textContent='Recherche…';
+   let r;try{r=(JSON.parse(await get('https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&format=json&name='+encodeURIComponent(q))||'{}').results||[])[0]}catch{}
+   if(!r){$('mmsg').textContent='Ville introuvable (internet nécessaire).';return}
+   localStorage.setItem(MKEY,JSON.stringify({city:r.name,lat:r.latitude,lon:r.longitude,frames:[],saved:0}));
+   $('mmsg').textContent='Téléchargement des images radar (une minute environ)…';await meteoRefresh(true);urgTab('meteo')};return}
+ $('mref').onclick=async()=>{$('mref').textContent='Mise à jour…';await meteoRefresh(true);urgTab('meteo')};
+ $('mchg').onclick=()=>{localStorage.removeItem(MKEY);urgTab('meteo')};
+ const fr=m.frames||[],last=fr[fr.length-1],age=last?Math.round((Date.now()-last.t*1000)/60000):null,hm=t=>new Date(t*1000).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+ $('minfo').innerHTML='<b>'+esc(m.city)+'</b> · '+(last?'<span style="color:'+(age>90?'#ff6b7a':age>30?'#e0a030':'var(--ok)')+'">Dernier radar : '+hm(last.t)+' (il y a '+(age>=120?Math.round(age/60)+' h':age+' min')+')</span>'+(age>90?'<br><span style="color:#ff6b7a">Données anciennes : ne te fie plus à la position de l’orage.</span>':''):'<span style="color:#e0a030">Aucune image radar : connecte-toi puis touche « Mettre à jour ».</span>');
+ const hr=m.fc&&m.fc.hourly;
+ if(hr){let i=hr.time.findIndex(t=>new Date(t).getTime()>=Date.now()-3600e3);if(i<0)i=0;
+  $('mfc').innerHTML='<table style="width:100%;font-size:13px;margin-top:10px"><tr><th align=left>Heure</th><th align=left>Temp.</th><th align=left>Pluie</th><th align=left>Rafales</th></tr>'+hr.time.slice(i,i+12).map((t,k)=>`<tr><td>${t.slice(11,16)}</td><td>${Math.round(hr.temperature_2m[i+k])}°</td><td>${hr.precipitation[i+k]} mm</td><td>${Math.round(hr.wind_gusts_10m[i+k])} km/h</td></tr>`).join('')+'</table><div class="hint">Prévisions enregistrées le '+new Date(m.saved).toLocaleString('fr-FR')+'.</div>'}
+ const cv=$('mcv'),g=cv.getContext('2d'),z=m.z||6,P=(lat,lon)=>{const[a,b]=tileXY(lat,lon,z);return[(a-m.x0)*256,(b-m.y0)*256]};
+ function base(){g.fillStyle='#07161b';g.fillRect(0,0,768,768);g.fillStyle='#0f2a31';g.strokeStyle='#2f5a63';g.lineWidth=1.2;
+  (window.BORDERS||[]).forEach(r=>{g.beginPath();r.forEach(([a,b],i)=>{const[x,y]=P(b,a);i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();g.fill();g.stroke()});
+  g.font='13px sans-serif';g.fillStyle='#8fb3ba';CITIES.forEach(([n,la,lo])=>{const[x,y]=P(la,lo);if(x>8&&x<760&&y>8&&y<760){g.fillRect(x-2,y-2,4,4);g.fillText(n,x+5,y+4)}});
+  const[ux,uy]=P(m.lat,m.lon);g.fillStyle='#1de9b6';g.beginPath();g.arc(ux,uy,7,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}
+ base();if(!fr.length)return;
+ const ims=fr.map(f=>{const im=new Image();im.src=f.img;return im});
+ Promise.all(ims.map(im=>new Promise(r=>{im.onload=r;im.onerror=r}))).then(()=>{
+  let k=0;const tick=()=>{if(!$('mcv'))return;base();g.drawImage(ims[k],0,0);g.fillStyle='#fff';g.font='600 22px monospace';g.fillText(hm(fr[k].t),16,742);k=(k+1)%ims.length};tick();
+  const it=setInterval(tick,900);LIVE.push(()=>clearInterval(it));
+  const cen=im=>{const c=document.createElement('canvas');c.width=c.height=768;const q=c.getContext('2d');q.drawImage(im,0,0);const d=q.getImageData(0,0,768,768).data;let sx=0,sy=0,w=0;for(let p=0;p<d.length;p+=4){const a=d[p+3];if(a>60){const i=p/4;sx+=(i%768)*a;sy+=Math.floor(i/768)*a;w+=a}}return w>60*800?[sx/w,sy/w]:null};
+  const a=cen(ims[0]),b=cen(ims[ims.length-1]),hrs=(fr[fr.length-1].t-fr[0].t)/3600;
+  if(a&&b&&hrs>0.3){const kmpx=40075*Math.cos(m.lat*Math.PI/180)/(256*2**z),dx=(b[0]-a[0])*kmpx,dy=(b[1]-a[1])*kmpx,v=Math.hypot(dx,dy)/hrs,br=(Math.atan2(dx,-dy)*180/Math.PI+360)%360;
+   $('mmot').innerHTML=v<5?'Pluie : peu de déplacement sur la période (estimation approximative).':'Pluie : déplacement général vers le <b>'+['Nord','Nord-Est','Est','Sud-Est','Sud','Sud-Ouest','Ouest','Nord-Ouest'][Math.round(br/45)%8]+'</b>, environ '+Math.round(v)+' km/h (estimation approximative sur '+hrs.toFixed(1)+' h).'}
+  else $('mmot').textContent='Pas assez de pluie sur les images pour estimer un déplacement.'})}
+setTimeout(()=>meteoRefresh(),6000);setInterval(()=>meteoRefresh(),15*60e3);
+// Guides d'urgence utilisables par l'IA, même sans internet.
+function localGuides(q){const D=window.URGENCE;if(!D)return[];const nq=norm(q);
+ return D.guides.filter(g=>g.kw.split('|').some(k=>k&&nq.includes(k))).slice(0,2).map(g=>({t:g.t+' (guide d’urgence intégré)',u:'',x:g.steps.join(' '),d:'guide intégré',k:true,local:true}))}
+const localPrompt=s=>'\n\nGuides d’urgence intégrés à l’application (hors-ligne, d’après les consignes officielles). Réponds en t’appuyant uniquement sur eux, en étapes courtes et claires, et rappelle d’appeler le 15 ou le 112 en cas d’urgence vitale :\n'+s.map((x,i)=>'['+(i+1)+'] '+x.t+' : '+x.x).join('\n');
 if(U){U.onProgress(p=>{$('sprog').hidden=false;$('sprog').max=p.total||1;$('sprog').value=p.got;$('smsg').textContent=(p.got/1e6|0)+' Mo'+(p.total?' / '+(p.total/1e6|0)+' Mo ('+Math.round(p.got/p.total*100)+' %)':'')});
  $('sgo').onclick=()=>fetchModel($('cat').value);
  $('spcb').onclick=()=>{const u=$('spc').value.trim();if(u)fetchModel(u)};

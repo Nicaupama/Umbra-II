@@ -35,6 +35,14 @@ function battery() {
   } catch (e) {}
   return { present: false };
 }
+ipcMain.handle('net:bin', async (_, url) => {
+  try {
+    if (!/^https?:\/\//.test(url)) return '';
+    const r = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    if (!r.ok) return '';
+    return 'data:' + (r.headers.get('content-type') || 'image/png') + ';base64,' + Buffer.from(await r.arrayBuffer()).toString('base64');
+  } catch { return ''; }
+});
 ipcMain.handle('net:get', async (_, url) => {
   try {
     if (!/^https?:\/\//.test(url)) return '';
