@@ -15,12 +15,19 @@ jobs:
         with: { node-version: 20 }
       - name: Moteur llama.cpp (Windows)
         run: |
-          mkdir -p bin
           TAG=$(gh api "repos/ggml-org/llama.cpp/releases?per_page=30" --jq '[.[]|select(any(.assets[]; .name|test("bin-win-cpu-x64")))][0].tag_name')
           echo "Version du moteur : $TAG"
           gh release download "$TAG" -R ggml-org/llama.cpp -p "*bin-win-cpu-x64*.zip" -D tmp
           7z x tmp/*.zip -otmp/x -y
           find tmp/x -type f \( -name "*.exe" -o -name "*.dll" \) -exec cp {} bin/ \;
+      - name: Voix (Piper + whisper.cpp)
+        run: bash scripts/get-voice.sh
+      - name: Moteur vocal whisper.cpp
+        run: |
+          git clone --depth 1 https://github.com/ggml-org/whisper.cpp
+          cmake -S whisper.cpp -B wb -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF
+          cmake --build wb --config Release --target whisper-cli -j4
+          find wb -type f \( -name "whisper-cli" -o -name "whisper-cli.exe" \) -exec cp {} bin/ \;
       - run: npm install
       - run: npx electron-builder --win nsis --publish never
       - uses: actions/upload-artifact@v4
@@ -34,7 +41,6 @@ jobs:
         with: { node-version: 20 }
       - name: Moteur llama.cpp (Linux)
         run: |
-          mkdir -p bin
           TAG=$(gh api "repos/ggml-org/llama.cpp/releases?per_page=30" --jq '[.[]|select(any(.assets[]; .name|test("bin-ubuntu-x64")))][0].tag_name')
           echo "Version du moteur : $TAG"
           gh release download "$TAG" -R ggml-org/llama.cpp -p "*bin-ubuntu-x64*" -D tmp
@@ -42,6 +48,14 @@ jobs:
           for f in tmp/*; do case "$f" in *.zip) unzip -oq "$f" -d tmp/x;; *.tar.gz) tar xzf "$f" -C tmp/x;; esac; done
           find tmp/x \( -type f -o -type l \) \( -name "llama-server" -o -name "*.so*" \) -exec cp -P {} bin/ \;
           chmod +x bin/llama-server
+      - name: Voix (Piper + whisper.cpp)
+        run: bash scripts/get-voice.sh
+      - name: Moteur vocal whisper.cpp
+        run: |
+          git clone --depth 1 https://github.com/ggml-org/whisper.cpp
+          cmake -S whisper.cpp -B wb -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build wb --config Release --target whisper-cli -j4
+          find wb -type f \( -name "whisper-cli" -o -name "whisper-cli.exe" \) -exec cp {} bin/ \;
       - run: npm install
       - run: npx electron-builder --linux AppImage --publish never
       - uses: actions/upload-artifact@v4
@@ -64,6 +78,14 @@ jobs:
           tar xzf "$F" -C tmp/x
           find tmp/x \( -type f -o -type l \) \( -name "llama-server" -o -name "*.dylib" \) -exec cp -P {} bin/ \;
           chmod +x bin/llama-server
+      - name: Voix (Piper + whisper.cpp)
+        run: bash scripts/get-voice.sh
+      - name: Moteur vocal whisper.cpp
+        run: |
+          git clone --depth 1 https://github.com/ggml-org/whisper.cpp
+          cmake -S whisper.cpp -B wb -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DGGML_METAL_EMBED_LIBRARY=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build wb --config Release --target whisper-cli -j4
+          find wb -type f \( -name "whisper-cli" -o -name "whisper-cli.exe" \) -exec cp {} bin/ \;
       - run: npm install
       - run: npx electron-builder --mac dmg --arm64 --publish never
       - uses: actions/upload-artifact@v4
@@ -96,6 +118,7 @@ jobs:
           find android/app/src/main/java -name MainActivity.java ! -path "*/org/umbra/ii/*" -delete
           mkdir -p android/app/src/main/jniLibs/arm64-v8a
           cp lb/bin/llama-server android/app/src/main/jniLibs/arm64-v8a/libllama_server.so
+          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <application#' android/app/src/main/AndroidManifest.xml
           sed -i 's/<application/<application android:usesCleartextTraffic="true" android:extractNativeLibs="true"/' android/app/src/main/AndroidManifest.xml
           printf '\nandroid { packagingOptions { jniLibs { useLegacyPackaging = true } } }\n' >> android/app/build.gradle
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
