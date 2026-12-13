@@ -9,6 +9,11 @@
     importFile: async () => ({ ok: false }),
     start: (model, ctx, threads) => P.start({ model, ctx, threads }),
     stop: () => P.stop(),
+    sizes: async () => (await P.sizes()).files,
+    remove: (name) => P.remove({ name }),
+    modelInfo: async () => (await P.models()).files.map(name => ({ name, size: 0 })),
+    deleteModel: (name) => P.remove({ name }),
+    wipe: async () => { for (const name of (await P.models()).files) await P.remove({ name }); return { ok: true }; },
     onProgress: (cb) => P.addListener('progress', cb),
     device: async () => {
       const d = await P.device();

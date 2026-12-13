@@ -52,6 +52,18 @@ details{background:var(--p);border:1px solid var(--ln);border-radius:12px;paddin
 .ck{display:flex;gap:10px;align-items:center;margin:0;padding:8px 0;font:inherit;letter-spacing:0;color:var(--tx)}.ck input{width:auto}.bd.local{color:var(--ok)}
 #lamp{position:fixed;inset:0;z-index:30}#lamp[hidden]{display:none}
 #crit{background:#3a1218;color:#ffd7db;padding:8px 14px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}#crit[hidden]{display:none}
+#voice{position:fixed;inset:0;z-index:25;background:radial-gradient(circle at 50% 40%,#0b2027,var(--bg) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}#voice[hidden]{display:none}
+#vclose{position:absolute;top:16px;right:16px}#vorb{width:200px;height:200px;transition:transform .08s;filter:drop-shadow(0 0 28px #1de9b655)}#vorb svg{width:100%;height:100%}
+#voice[data-s=think] #vorb{animation:vspin 2.4s linear infinite}#voice[data-s=speak] #vorb{animation:vbreath 1.4s ease-in-out infinite}#voice[data-s=listen] #vorb{filter:drop-shadow(0 0 40px #1de9b6aa)}
+@keyframes vspin{to{transform:rotate(360deg)}}@keyframes vbreath{50%{transform:scale(1.12)}}
+#vmic{width:78px;height:78px;border-radius:50%;font-size:30px;border-color:var(--ac)}#voice[data-s=listen] #vmic{background:var(--ac)}#vmic:disabled{opacity:.4}
+#vtxt{max-width:640px;min-height:3em}#vstate{font:12px var(--mono);letter-spacing:.2em;color:var(--dim);text-transform:uppercase}#vbtn{padding:8px 12px}
+#voice{position:fixed;inset:0;z-index:25;background:radial-gradient(circle at 50% 35%,#0d2a30,var(--bg) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}#voice[hidden]{display:none}
+#vclose{position:absolute;top:16px;left:16px}#orb{width:180px;height:180px;cursor:pointer;transform:scale(calc(1 + var(--lvl,0)));transition:transform .1s}#orb .lg{width:100%;height:100%}
+#orb.listen{filter:drop-shadow(0 0 26px #1de9b6)}#orb.think{animation:vspin 2.4s linear infinite;opacity:.8}#orb.speak{animation:vpulse .9s ease-in-out infinite}
+@keyframes vspin{to{transform:rotate(360deg)}}@keyframes vpulse{50%{transform:scale(1.12)}}
+#vst{font:13px var(--mono);letter-spacing:.2em;color:var(--ac);margin:24px 0 8px;text-transform:uppercase}#vtx{color:var(--dim);min-height:24px;max-width:560px}#vans{max-width:560px;margin-top:12px;line-height:1.6}
+#mic{padding:8px 12px}
 a{color:var(--ac)}.bd{font:11px var(--mono);margin-top:6px;color:var(--dim)}.bd.ok{color:var(--ok)}.bd.none,.bd.off{color:#e0a030}#webbtn{padding:4px 10px;font-size:12px}.lg{width:26px;height:26px}.empty .lg{width:110px;height:110px;margin-bottom:20px}</style></head><body><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#34ffd2"/><stop offset="1" stop-color="#00b08a"/></linearGradient></defs><symbol id="lg" viewBox="200 200 850 850"><circle cx="627" cy="611" r="400" fill="url(#g)"/><circle cx="703" cy="587" r="328" fill="#0b2027"/></symbol></svg>
 <aside id="side">
  <div class="brand" style="display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center"><svg class="lg" style="grid-row:span 2"><use href="#lg"/></svg>UMBRA II<small>IA LOCALE · PRIVÉE</small></div>
@@ -64,12 +76,14 @@ a{color:var(--ac)}.bd{font:11px var(--mono);margin-top:6px;color:var(--dim)}.bd.
  <div id="crit" hidden><span id="critm"></span><button id="critU" type="button">Ouvrir Urgence</button><button id="critR" type="button">Relancer l’IA</button></div>
  <header><button id="menu">☰</button><div class="t" id="title">—</div><button id="webbtn" title="Recherche internet"></button><span class="dot" id="dot"></span><span id="st" style="font:11px var(--mono);color:var(--dim)">hors ligne</span></header>
  <div id="msgs"><div class="w" id="w"></div></div>
- <form id="f"><div class="box"><textarea id="in" rows="1" placeholder="Écris ici… (Entrée pour envoyer)"></textarea><button id="send" type="submit">Envoyer</button></div></form>
+ <form id="f"><div class="box"><textarea id="in" rows="1" placeholder="Écris ici… (Entrée pour envoyer)"></textarea><button id="vbtn" type="button" title="Mode vocal">🎤</button><button id="mic" type="button" title="Mode vocal">🎤</button><button id="send" type="submit">Envoyer</button></div></form>
 </main>
 <dialog id="dlg"><h2>RÉGLAGES</h2>
  <div id="mdl" hidden>
   <label>MODÈLE (GGUF)</label><select id="msel"></select>
   <div class="row"><button id="mstart" type="button">Démarrer le moteur</button><button id="mimp" type="button">Importer un .gguf</button></div>
+  <div id="mlist" style="margin-top:10px"></div><div class="row"><button id="mwipe" type="button">Tout supprimer (modèles et voix) avant de désinstaller</button></div>
+  <div class="hint">Windows : le désinstalleur efface aussi les données. Mac : fais ce nettoyage, puis glisse l’app dans la corbeille. Android : la désinstallation efface tout. Tes conversations restent sur l’appareil.</div>
   <label>OU TÉLÉCHARGER (URL .gguf)</label><input id="murl" placeholder="https://huggingface.co/…/modele-Q4_K_M.gguf">
   <div class="row"><button id="mdl-btn" type="button">Télécharger</button></div><progress id="prog" value="0" max="1" hidden></progress>
   <div class="hint" id="mmsg"></div>
@@ -78,13 +92,23 @@ a{color:var(--ac)}.bd{font:11px var(--mono);margin-top:6px;color:var(--dim)}.bd.
  <label>PROMPT SYSTÈME</label><textarea id="sys" rows="3"></textarea>
  <div class="row"><div><label>TEMPÉRATURE</label><input id="temp" type="number" step="0.1" min="0" max="2"></div><div><label>CONTEXTE (tokens)</label><input id="ctx" type="number" step="512" min="512"></div></div>
  <label>PROFIL ÉNERGIE (appliqué au prochain démarrage)</label><select id="mode"><option value="auto">Auto : selon batterie et chaleur</option><option value="eco">Économie : plus léger, moins chaud</option><option value="perf">Performance : le plus puissant</option></select>
- <div class="row" style="margin-top:18px"><button id="srcbtn" type="button">Modifier mes sources web</button><button id="ok" type="button">Fermer</button></div>
+ <label class="ck"><input type="checkbox" id="read"> Lire les réponses à voix haute</label>
+ <div class="row" style="margin-top:18px"><button id="storbtn" type="button">Stockage et suppression</button><button id="srcbtn" type="button">Modifier mes sources web</button><button id="ok" type="button">Fermer</button></div>
 </dialog>
 <script src="android-shim.js"></script>
 <div id="urg" hidden><div class="ub"><b>🚨 URGENCE · HORS-LIGNE</b><div id="utabs"></div><button id="uclose">✕ Fermer</button></div><div id="ubody"></div></div>
 <div id="lamp" hidden></div>
+<div id="voice" hidden data-s="idle"><button id="vclose" type="button">✕ Fermer</button>
+ <div id="vorb"><svg viewBox="200 200 850 850"><use href="#lg"/></svg></div>
+ <div id="vstate"></div><div id="vtxt"></div>
+ <button id="vmic" type="button">🎤</button>
+ <div id="vsetup" class="row" style="max-width:420px"></div><div id="vprog" class="hint"></div>
+ <div class="hint" style="max-width:460px">Tout est traité sur ton appareil. Voix : Piper (MIT), voix SIWIS (CC BY 4.0). Reconnaissance : whisper.cpp (MIT).</div></div>
 <script src="urgence.js"></script>
 <script src="borders.js"></script>
+<div id="voice" hidden><button id="vclose" type="button">✕ Retour au chat</button><div id="orb" class="idle"><svg class="lg"><use href="#lg"/></svg></div><div id="vst">Prêt</div><div id="vtx"></div><div id="vans"></div>
+<div class="row" style="width:min(420px,90vw);margin-top:20px"><button id="vmic" type="button">⏸ Pause</button><button id="vspk" type="button">🔊 Voix : activée</button></div></div>
+<dialog id="stor"><h2>STOCKAGE ET SUPPRESSION</h2><div id="stbody"></div><div class="row" style="margin-top:14px"><button id="stclose" type="button">Fermer</button></div></dialog>
 <dialog id="setup"><h2>PREMIER LANCEMENT</h2>
 <svg class="lg" style="width:64px;height:64px;margin:0 auto 10px;display:block"><use href="#lg"/></svg>
 <div class="hint" id="dev"></div><div class="hint" id="why" style="color:var(--ac)"></div>
@@ -138,7 +162,7 @@ async function ask(txt){
     if(tried&&!srcs.length)srcTxt='\n\nAucune source trouvée sur internet pour cette question : précise que ta réponse n’est pas vérifiée et dis clairement quand tu n’es pas sûr.';
     else if(!tried)srcTxt='\n\nTu n’as pas accès à internet pour cette réponse : dis clairement quand tu n’es pas sûr et ne prétends pas avoir vérifié.';
     const r=await fetch(S.url.replace(/\/$/,'')+'/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({stream:true,temperature:+S.temp,messages:[{role:'system',content:S.sys+srcTxt},...c.msgs.slice(0,-1)]})});
+     body:JSON.stringify({stream:true,temperature:+S.temp,messages:[{role:'system',content:S.sys+srcTxt+(window.VOICE?'\n\nTu parles à voix haute : réponds en 2 à 4 phrases courtes et naturelles, sans liste ni mise en forme.':'')},...c.msgs.slice(0,-1)]})});
     if(!r.ok)throw new Error('HTTP '+r.status);
     const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
     for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
@@ -147,6 +171,7 @@ async function ask(txt){
   }catch(e){if(e.name!=='AbortError')a.content+=(a.content?'\n\n':'')+'⚠ Moteur injoignable ('+e.message+'). Ouvre Réglages et démarre un modèle.'}
   if(srcs.length)a.content+='\n\nSources :\n'+srcs.map((s,i)=>'['+(i+1)+'] '+(s.k?'✔ ':'')+s.t+(s.u?' — '+s.u:'')).join('\n');
   ctl=null;$('send').textContent='Envoyer';save();render();
+  if(voiceOn||S.read)speakAnswer(a);
 }
 $('f').onsubmit=e=>{e.preventDefault();if(ctl)return ctl.abort();const t=$('in').value.trim();if(!t)return;$('in').value='';$('in').style.height='';ask(t)};
 $('in').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('f').requestSubmit()}};
@@ -155,12 +180,16 @@ $('new').onclick=newChat;$('menu').onclick=()=>$('side').classList.toggle('open'
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(chats,null,1)],{type:'application/json'}));a.download='umbra-conversations.json';a.click()};
 $('imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());const ids=new Set(chats.map(c=>c.id));chats=[...chats,...d.filter(c=>c.id&&!ids.has(c.id))];save();render()}catch{alert('Fichier invalide')}};i.click()};
 // réglages
-const fill=()=>{$('url').value=S.url;$('sys').value=S.sys;$('temp').value=S.temp;$('ctx').value=S.ctx;$('mode').value=S.mode||'auto'};
+const fill=()=>{$('read').checked=!!S.read;$('url').value=S.url;$('sys').value=S.sys;$('temp').value=S.temp;$('ctx').value=S.ctx;$('mode').value=S.mode||'auto'};
 $('cfg').onclick=async()=>{fill();if(U){$('mdl').hidden=false;await refresh()}$('dlg').showModal()};
-$('ok').onclick=()=>{S={...S,url:$('url').value||DEF.url,sys:$('sys').value,temp:$('temp').value,ctx:+$('ctx').value||4096,mode:$('mode').value};save();$('dlg').close()};
-async function refresh(){const m=await U.models();$('msel').innerHTML=m.length?m.map(x=>`<option>${esc(x)}</option>`).join(''):'<option value="">Aucun modèle — importe-en un ci-dessous</option>'}
+$('ok').onclick=()=>{S={...S,read:$('read').checked,url:$('url').value||DEF.url,sys:$('sys').value,temp:$('temp').value,ctx:+$('ctx').value||4096,mode:$('mode').value};save();$('dlg').close()};
+async function refresh(){const m=await U.models();$('msel').innerHTML=m.length?m.map(x=>`<option>${esc(x)}</option>`).join(''):'<option value="">Aucun modèle — importe-en un ci-dessous</option>';
+ const info=U.modelInfo?await U.modelInfo():[];
+ $('mlist').innerHTML=info.map(x=>`<div class="row" style="align-items:center"><span style="flex:3;font-size:12px">${esc(x.name)}${x.size?' · '+(x.size/1e9).toFixed(1)+' Go':''}</span><button data-del="${esc(x.name)}" type="button" style="flex:1">Supprimer</button></div>`).join('');
+ $('mlist').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Supprimer « '+b.dataset.del+' » de cet appareil ?'))return;await U.deleteModel(b.dataset.del);await refresh();if(!(await U.models()).length){$('dlg').close();boot()}})}
 if(U){U.onProgress(p=>{$('prog').hidden=false;$('prog').max=p.total||1;$('prog').value=p.got;$('mmsg').textContent=p.name+' — '+(p.got/1e6|0)+' Mo'+(p.total?' / '+(p.total/1e6|0)+' Mo':'')});
  $('mstart').onclick=async()=>{const m=$('msel').value;if(!m)return;S.ctx=+$('ctx').value||S.ctx;const r=await U.start(m,S.ctx);$('mmsg').textContent=r.ok?'Chargement du modèle… le voyant passera au vert.':r.error};
+ $('mwipe').onclick=async()=>{if(!confirm('Supprimer tous les modèles et les voix téléchargés de cet appareil ?'))return;await U.wipe();await refresh();$('dlg').close();boot()};
  $('mimp').onclick=async()=>{const r=await U.importFile();if(r.ok){await refresh();$('mmsg').textContent=r.name+' importé.'}};
  $('mdl-btn').onclick=async()=>{const u=$('murl').value.trim();if(!u)return;$('mmsg').textContent='Téléchargement…';const r=await U.download(u);$('prog').hidden=true;$('mmsg').textContent=r.ok?r.name+' prêt.':'Erreur : '+r.error;if(r.ok)refresh()}}
 // statut
@@ -402,6 +431,123 @@ function meteoBind(){
    $('mmot').innerHTML=v<5?'Pluie : peu de déplacement sur la période (estimation approximative).':'Pluie : déplacement général vers le <b>'+['Nord','Nord-Est','Est','Sud-Est','Sud','Sud-Ouest','Ouest','Nord-Ouest'][Math.round(br/45)%8]+'</b>, environ '+Math.round(v)+' km/h (estimation approximative sur '+hrs.toFixed(1)+' h).'}
   else $('mmot').textContent='Pas assez de pluie sur les images pour estimer un déplacement.'})}
 setTimeout(()=>meteoRefresh(),6000);setInterval(()=>meteoRefresh(),15*60e3);
+// ---- Mode vocal : micro (whisper.cpp), voix (Piper, sinon voix du système), logo animé
+let VO={},voiceOn=false,vstate='idle',rec=null,stream=null,actx=null,spId=0,spAudio=null;
+const vst=(s,t)=>{vstate=s;$('voice').dataset.s=s;$('vstate').textContent=t||({idle:'Appuie sur le micro pour parler',listen:'Je t’écoute…',think:'Je réfléchis…',speak:'Je parle…'}[s])};
+const vclean=t=>t.replace(/<think>[\s\S]*?(<\/think>|$)/g,'').split(/\n\nSources :/)[0].replace(/```[\s\S]*?```/g,' ').replace(/https?:\/\/\S+/g,'').replace(/[*_`#>\[\]]/g,'').replace(/[⚠🌐📋🔎✔]/g,'').trim();
+function vchunks(t){const s=(t.match(/[^.!?…\n]+[.!?…]*\s*/g)||[t]).map(x=>x.trim()).filter(Boolean),o=[];for(const x of s){if(o.length&&o[o.length-1].length<70)o[o.length-1]+=' '+x;else o.push(x)}return o}
+function bestVoice(){const L=(navigator.language||'fr').slice(0,2),vs=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(L));
+ const sc=v=>(/premium|enhanced|natural|neural|siri/i.test(v.name)?3:0)+(/google/i.test(v.name)?2:0)+(v.localService?1:0)-(/compact|espeak/i.test(v.name)?3:0);return vs.sort((a,b)=>sc(b)-sc(a))[0]||null}
+const ttsFetch=async s=>VO.tts&&U&&U.tts?(await U.tts(s))||null:null;
+function playOne(text,url,my){return new Promise(res=>{if(my!==spId)return res();
+ if(url){const au=new Audio(url);spAudio=au;au.onended=au.onerror=()=>res();au.play().catch(res)}
+ else if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(text),v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang=navigator.language||'fr-FR';u.rate=.97;u.onend=u.onerror=()=>res();speechSynthesis.speak(u)}else res()})}
+function stopSpeak(){spId++;if(spAudio){spAudio.pause();spAudio=null}if('speechSynthesis' in window)speechSynthesis.cancel()}
+async function speakAnswer(a){
+ const txt=vclean(a.content),parts=vchunks(txt);$('vtxt').textContent=txt.slice(0,400);if(!parts.length)return;
+ stopSpeak();const my=++spId;if(voiceOn)vst('speak');let next=ttsFetch(parts[0]);
+ for(let i=0;i<parts.length&&my===spId;i++){const url=await next;if(i+1<parts.length)next=ttsFetch(parts[i+1]);await playOne(parts[i],url,my)}
+ if(my===spId&&voiceOn)vst('idle')}
+async function toWav(blob){
+ const c=new AudioContext(),buf=await c.decodeAudioData(await blob.arrayBuffer());c.close();
+ const off=new OfflineAudioContext(1,Math.ceil(buf.duration*16000),16000),s=off.createBufferSource();s.buffer=buf;s.connect(off.destination);s.start();
+ const pcm=(await off.startRendering()).getChannelData(0),v=new DataView(new ArrayBuffer(44+pcm.length*2)),w=(o,t)=>[...t].forEach((ch,i)=>v.setUint8(o+i,ch.charCodeAt(0)));
+ w(0,'RIFF');v.setUint32(4,36+pcm.length*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,pcm.length*2,true);
+ pcm.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));
+ let b='';const u8=new Uint8Array(v.buffer);for(let i=0;i<u8.length;i+=0x8000)b+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(b)}
+function micClean(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(actx){try{actx.close()}catch{}actx=null}$('vorb').style.transform=''}
+function micStop(){if(rec&&rec.state!=='inactive')rec.stop()}
+async function micStart(){
+ stopSpeak();
+ try{if(U&&U.voicePerm&&!(await U.voicePerm()))throw 0;stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+ catch{vst('idle','Micro refusé ou introuvable : autorise-le dans les réglages du système.');return}
+ actx=new AudioContext();const an=actx.createAnalyser();an.fftSize=512;actx.createMediaStreamSource(stream).connect(an);
+ const ch=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>ch.push(e.data);
+ rec.onstop=async()=>{micClean();vst('think');let txt='';try{txt=await U.stt(await toWav(new Blob(ch)),(navigator.language||'fr').slice(0,2))}catch{}
+  if(!txt){vst('idle','Je n’ai rien compris. Réessaie.');return}$('vtxt').textContent='« '+txt+' »';ask(txt)};
+ rec.start();vst('listen');
+ const buf=new Uint8Array(an.fftSize),t0=Date.now();let heard=false,last=Date.now();
+ (function loop(){if(vstate!=='listen')return;an.getByteTimeDomainData(buf);let s=0;for(const v of buf)s+=(v-128)**2;const lv=Math.sqrt(s/buf.length)/128;
+  $('vorb').style.transform='scale('+(1+Math.min(lv*4,.5))+')';if(lv>.03){heard=true;last=Date.now()}
+  if((heard&&Date.now()-last>1300)||Date.now()-t0>30000){micStop();return}requestAnimationFrame(loop)})()}
+async function voiceInit(){
+ VO=U&&U.voiceStatus?await U.voiceStatus():{};const box=$('vsetup');box.innerHTML='';
+ if(!(U&&U.voiceStatus)){$('vmic').disabled=true;box.textContent='La saisie vocale n’est pas encore disponible sur cet appareil. Active « Lire les réponses à voix haute » dans les Réglages.';return}
+ $('vmic').disabled=!VO.stt;
+ const add=(t,k)=>{const b=document.createElement('button');b.textContent=t;b.onclick=async()=>{b.disabled=true;$('vprog').textContent='Téléchargement…';const r=await U.voiceInstall(k);if(!r.ok)alert('Erreur : '+r.error);$('vprog').textContent='';voiceInit()};box.append(b)};
+ if(!VO.enginesStt)box.append('Le moteur de reconnaissance vocale est absent de cette version.');else if(!VO.stt)add('Installer la reconnaissance vocale (≈ 150 Mo)','stt');
+ if(VO.enginesTts&&!VO.tts)add('Installer la voix naturelle (≈ 65 Mo)','tts')}
+$('vbtn').onclick=()=>{voiceOn=true;$('voice').hidden=false;vst('idle');voiceInit()};
+$('vclose').onclick=()=>{voiceOn=false;micStop();micClean();stopSpeak();$('voice').hidden=true};
+$('vmic').onclick=()=>{if(vstate==='listen')micStop();else if(vstate!=='think')micStart()};
+if(U)U.onProgress(p=>{if(!$('voice').hidden)$('vprog').textContent=p.name+' — '+(p.got/1e6|0)+' Mo'+(p.total?' / '+(p.total/1e6|0)+' Mo':'')});
+// ---- Stockage : supprimer les modèles / tout effacer avant désinstallation
+async function storView(){
+ const l=U&&U.sizes?await U.sizes():[],tot=l.reduce((a,f)=>a+f.mb,0),sz=mb=>mb>=1000?(mb/1000).toFixed(1)+' Go':mb+' Mo';
+ $('stbody').innerHTML=(l.length?l.map(f=>`<div class="row" style="align-items:center"><span style="flex:3;word-break:break-all">${esc(f.name)}<br><small class="hint">${sz(f.mb)}</small></span><button data-d="${esc(f.name)}" style="flex:1">Supprimer</button></div>`).join(''):'<p class="hint">Aucun modèle sur cet appareil.</p>')
+  +'<p class="hint">Total : '+sz(tot)+'</p><div class="row"><button id="stall" type="button" style="border-color:#ff6b7a;color:#ff6b7a">Tout supprimer avant de désinstaller</button></div><p class="hint">« Tout supprimer » efface les modèles, tes conversations et tes réglages, puis ferme l’app. Ensuite : Mac, glisse l’app à la corbeille ; Windows, « Ajouter ou supprimer des programmes » ; Android, désinstalle-la normalement.</p>';
+}
+$('storbtn').onclick=async()=>{await storView();$('stor').showModal()};$('stclose').onclick=()=>$('stor').close();
+$('stbody').onclick=async e=>{
+ const d=e.target.dataset.d;
+ if(d&&confirm('Supprimer « '+d+' » de cet appareil ? L’IA s’arrêtera si c’est le modèle en cours.')){await U.remove(d);await storView()}
+ if(e.target.id==='stall'&&confirm('Supprimer TOUS les modèles, tes conversations et tes réglages ?')&&confirm('Dernière confirmation : cette action est définitive.')){
+  if(U.wipe){const r=await U.wipe();if(!r.ok)alert('Erreur : '+r.error)}
+  else{for(const f of await U.sizes())await U.remove(f.name);localStorage.clear();alert('Tout est supprimé. Tu peux désinstaller l’application.');location.reload()}}};
+// ---- Interface vocale (s'affiche quand le micro est utilisé) : écoute, VAD, whisper.cpp local, voix du système
+const VOICE_MODEL='https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin';
+const VS={on:false,st:'idle',speak:true,stream:null,ctx:null,src:null,pr:null};window.VOICE=false;
+const vset=(s,t)=>{VS.st=s;$('orb').className=s;$('vst').textContent=t;if(s!=='listen')$('orb').style.setProperty('--lvl',0)};
+function vHalt(){VS.on=false;try{if(VS.pr){VS.pr.disconnect();VS.pr.onaudioprocess=null}if(VS.src)VS.src.disconnect()}catch{}VS.pr=VS.src=null;speechSynthesis.cancel()}
+function vClose(){vHalt();if(VS.stream){VS.stream.getTracks().forEach(t=>t.stop());VS.stream=null}if(VS.ctx){try{VS.ctx.close()}catch{}VS.ctx=null}window.VOICE=false;$('voice').hidden=true}
+async function voiceOpen(){
+ $('voice').hidden=false;window.VOICE=true;VS.on=true;$('vans').textContent='';$('vtx').textContent='';$('vmic').textContent='⏸ Pause';
+ if(!(U&&U.stt)){vset('idle','Voix indisponible');$('vtx').textContent='La reconnaissance vocale locale n’est pas encore disponible sur cet appareil.';return}
+ const s=await U.sttStatus();
+ if(!s.engine){vset('idle','Moteur vocal absent');$('vtx').textContent='Cette version ne contient pas le moteur vocal (whisper.cpp).';return}
+ if(!s.model){if(!confirm('Télécharger le modèle vocal (environ 142 Mo, une seule fois) ?')){vClose();return}
+  vset('think','Téléchargement du modèle vocal…');const r=await U.download(VOICE_MODEL);if(!r.ok){vset('idle','Échec du téléchargement');$('vtx').textContent=r.error;return}}
+ vListen();
+}
+async function vListen(){
+ if(!VS.on)return;
+ try{VS.stream=VS.stream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch{vset('idle','Micro refusé');$('vtx').textContent='Autorise le micro dans les réglages du système, puis rouvre le mode vocal.';return}
+ vset('listen','Je t’écoute…');$('vtx').textContent='';
+ const ac=VS.ctx=VS.ctx||new AudioContext(),src=VS.src=ac.createMediaStreamSource(VS.stream),pr=VS.pr=ac.createScriptProcessor(4096,1,1);
+ let buf=[],pre=[],talk=false,quiet=0,len=0;
+ pr.onaudioprocess=e=>{if(VS.st!=='listen')return;const d=new Float32Array(e.inputBuffer.getChannelData(0));let s=0;for(const v of d)s+=v*v;const rms=Math.sqrt(s/d.length),dur=d.length/ac.sampleRate;
+  $('orb').style.setProperty('--lvl',Math.min(.3,rms*4));
+  if(rms>0.02){if(!talk){talk=true;buf=[...pre]}quiet=0}else if(talk)quiet+=dur;
+  if(talk){buf.push(d);len+=dur}else{pre.push(d);if(pre.length>2)pre.shift()}
+  if(talk&&(quiet>1.2||len>30)){const b=buf,sr=ac.sampleRate;vset('think','Je réfléchis…');pr.disconnect();src.disconnect();VS.pr=VS.src=null;vHandle(b,sr)}};
+ src.connect(pr);pr.connect(ac.destination);
+}
+function toWav(chunks,sr){
+ let n=0;chunks.forEach(c=>n+=c.length);const a=new Float32Array(n);let o=0;chunks.forEach(c=>{a.set(c,o);o+=c.length});
+ const r=sr/16000,m=Math.floor(n/r),pcm=new Int16Array(m);for(let i=0;i<m;i++)pcm[i]=Math.max(-1,Math.min(1,a[Math.floor(i*r)]))*32767;
+ const h=new DataView(new ArrayBuffer(44)),w=(p,s)=>{for(let i=0;i<s.length;i++)h.setUint8(p+i,s.charCodeAt(i))};
+ w(0,'RIFF');h.setUint32(4,36+m*2,true);w(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,16000,true);h.setUint32(28,32000,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,m*2,true);
+ const by=new Uint8Array(44+m*2);by.set(new Uint8Array(h.buffer),0);by.set(new Uint8Array(pcm.buffer),44);
+ let s='';for(let i=0;i<by.length;i+=0x8000)s+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));return btoa(s);
+}
+const say=t=>new Promise(res=>{vset('speak','Je parle…');try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/https?:\/\/\S+/g,'').replace(/[*_`#>\[\]]/g,''));u.lang='fr-FR';const v=speechSynthesis.getVoices().find(x=>x.lang.startsWith('fr'));if(v)u.voice=v;u.onend=u.onerror=()=>res();speechSynthesis.speak(u)}catch{res()}});
+async function vHandle(buf,sr){
+ const r=await U.stt(toWav(buf,sr));
+ if(!r.ok){vset('idle','Erreur vocale');$('vtx').textContent=r.error;return}
+ const text=(r.text||'').replace(/\[[^\]]*\]|\([^)]*\)/g,'').trim();
+ if(text.length<2){if(VS.on)vListen();return}
+ $('vtx').textContent='« '+text+' »';
+ await ask(text);
+ const c=chat(),m=c&&c.msgs[c.msgs.length-1],ans=((m&&m.role==='assistant'?m.content:'')||'').split('\n\nSources')[0];
+ $('vans').textContent=ans;
+ if(VS.on&&VS.speak&&ans)await say(ans);
+ if(VS.on)vListen();
+}
+$('mic').onclick=voiceOpen;$('vclose').onclick=vClose;
+$('orb').onclick=()=>{if(VS.st==='speak')speechSynthesis.cancel()};
+$('vmic').onclick=()=>{if(VS.on){vHalt();vset('idle','En pause');$('vmic').textContent='🎤 Reprendre'}else{VS.on=true;$('vmic').textContent='⏸ Pause';vListen()}};
+$('vspk').onclick=()=>{VS.speak=!VS.speak;$('vspk').textContent='🔊 Voix : '+(VS.speak?'activée':'coupée');if(!VS.speak)speechSynthesis.cancel()};
+if(U)U.onProgress(p=>{if(p.name.startsWith('ggml-')&&!$('voice').hidden)$('vtx').textContent='Modèle vocal : '+(p.got/1e6|0)+' Mo'+(p.total?' / '+(p.total/1e6|0)+' Mo':'')});
 // Guides d'urgence utilisables par l'IA, même sans internet.
 function localGuides(q){const D=window.URGENCE;if(!D)return[];const nq=norm(q);
  return D.guides.filter(g=>g.kw.split('|').some(k=>k&&nq.includes(k))).slice(0,2).map(g=>({t:g.t+' (guide d’urgence intégré)',u:'',x:g.steps.join(' '),d:'guide intégré',k:true,local:true}))}

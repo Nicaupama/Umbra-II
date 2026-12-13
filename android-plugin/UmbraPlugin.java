@@ -42,6 +42,17 @@ public class UmbraPlugin extends Plugin {
     o.put("battery", b); c.resolve(o);
   }
 
+  @PluginMethod public void sizes(PluginCall c) {
+    JSArray a = new JSArray(); File[] fs = dir().listFiles();
+    if (fs != null) for (File f : fs) { JSObject o = new JSObject(); o.put("name", f.getName()); o.put("mb", f.length() / 1000000); a.put(o); }
+    JSObject r = new JSObject(); r.put("files", a); c.resolve(r);
+  }
+
+  @PluginMethod public void remove(PluginCall c) {
+    if (proc != null) { proc.destroy(); proc = null; }
+    res(c, new File(dir(), new File(c.getString("name")).getName()).delete(), null, null);
+  }
+
   @PluginMethod public void models(PluginCall c) {
     JSArray a = new JSArray(); File[] fs = dir().listFiles();
     if (fs != null) for (File f : fs) if (f.getName().endsWith(".gguf")) a.put(f.getName());
@@ -62,6 +73,15 @@ public class UmbraPlugin extends Plugin {
       proc = new ProcessBuilder(a).redirectErrorStream(true).start();
       final Process p = proc;
       new Thread(() -> { try { byte[] b = new byte[4096]; while (p.getInputStream().read(b) >= 0) {} } catch (IOException e) {} }).start();
+      res(c, true, null, null);
+    } catch (Exception e) { res(c, false, "error", String.valueOf(e.getMessage())); }
+  }
+
+  @PluginMethod public void remove(PluginCall c) {
+    try {
+      if (proc != null) { proc.destroy(); proc = null; }
+      File f = new File(dir(), new File(c.getString("name")).getName());
+      if (f.exists()) f.delete();
       res(c, true, null, null);
     } catch (Exception e) { res(c, false, "error", String.valueOf(e.getMessage())); }
   }

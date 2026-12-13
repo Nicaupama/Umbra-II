@@ -40,7 +40,8 @@
       "oneClick": true,
       "perMachine": false,
       "runAfterFinish": true,
-      "createDesktopShortcut": true
+      "createDesktopShortcut": true,
+      "deleteAppDataOnUninstall": true
     },
     "mac": {
       "target": [
@@ -55,7 +56,10 @@
       "icon": "build/icon.png",
       "identity": "-",
       "hardenedRuntime": false,
-      "category": "public.app-category.productivity"
+      "category": "public.app-category.productivity",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Umbra II utilise le micro uniquement quand tu actives le mode vocal. Le son est trait\u00e9 sur ton appareil."
+      }
     }
   }
 }
