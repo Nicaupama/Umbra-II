@@ -35,29 +35,6 @@ function battery() {
   } catch (e) {}
   return { present: false };
 }
-ipcMain.handle('model:sizes', () => fs.readdirSync(dir()).filter(f => /\.(gguf|bin|part)$/.test(f)).map(f => ({ name: f, mb: Math.round(fs.statSync(path.join(dir(), f)).size / 1e6) })));
-ipcMain.handle('model:delete', (_, name) => { stop(); try { fs.unlinkSync(path.join(dir(), path.basename(name))); return { ok: true }; } catch (e) { return { ok: false, error: String(e.message) }; } });
-// Efface modèles, réglages, conversations puis ferme l'app : prêt pour la désinstallation.
-ipcMain.handle('data:wipe', async () => {
-  stop();
-  try {
-    fs.rmSync(dir(), { recursive: true, force: true }); fs.rmSync(srcFile(), { force: true });
-    await win.webContents.session.clearStorageData(); await win.webContents.session.clearCache();
-    setTimeout(() => app.quit(), 800);
-    return { ok: true };
-  } catch (e) { return { ok: false, error: String(e.message) }; }
-});
-const sttExe = () => path.join(app.isPackaged ? process.resourcesPath : __dirname, 'bin', 'whisper-cli' + (process.platform === 'win32' ? '.exe' : ''));
-const sttModel = () => fs.readdirSync(dir()).find(f => /^ggml-.*\.bin$/.test(f));
-ipcMain.handle('stt:status', () => ({ engine: fs.existsSync(sttExe()), model: !!sttModel() }));
-ipcMain.handle('stt:run', (_, b64) => new Promise(res => {
-  const wav = path.join(os.tmpdir(), 'umbra-' + Date.now() + '.wav');
-  try { fs.writeFileSync(wav, Buffer.from(b64, 'base64')); } catch (e) { return res({ ok: false, error: String(e.message) }); }
-  require('child_process').execFile(sttExe(), ['-m', path.join(dir(), sttModel()), '-f', wav, '-l', 'fr', '-nt', '-np'], { timeout: 60000 }, (e, out) => {
-    fs.unlink(wav, () => {});
-    res(e ? { ok: false, error: String(e.message) } : { ok: true, text: String(out).trim() });
-  });
-}));
 ipcMain.handle('net:bin', async (_, url) => {
   try {
     if (!/^https?:\/\//.test(url)) return '';
