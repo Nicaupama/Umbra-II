@@ -15,6 +15,7 @@ jobs:
         with: { node-version: 20 }
       - name: Moteur llama.cpp (Windows)
         run: |
+          mkdir -p bin
           TAG=$(gh api "repos/ggml-org/llama.cpp/releases?per_page=30" --jq '[.[]|select(any(.assets[]; .name|test("bin-win-cpu-x64")))][0].tag_name')
           echo "Version du moteur : $TAG"
           gh release download "$TAG" -R ggml-org/llama.cpp -p "*bin-win-cpu-x64*.zip" -D tmp
@@ -22,12 +23,6 @@ jobs:
           find tmp/x -type f \( -name "*.exe" -o -name "*.dll" \) -exec cp {} bin/ \;
       - name: Voix (Piper + whisper.cpp)
         run: bash scripts/get-voice.sh
-      - name: Moteur vocal whisper.cpp
-        run: |
-          git clone --depth 1 https://github.com/ggml-org/whisper.cpp
-          cmake -S whisper.cpp -B wb -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF
-          cmake --build wb --config Release --target whisper-cli -j4
-          find wb -type f \( -name "whisper-cli" -o -name "whisper-cli.exe" \) -exec cp {} bin/ \;
       - run: npm install
       - run: npx electron-builder --win nsis --publish never
       - uses: actions/upload-artifact@v4
@@ -41,6 +36,7 @@ jobs:
         with: { node-version: 20 }
       - name: Moteur llama.cpp (Linux)
         run: |
+          mkdir -p bin
           TAG=$(gh api "repos/ggml-org/llama.cpp/releases?per_page=30" --jq '[.[]|select(any(.assets[]; .name|test("bin-ubuntu-x64")))][0].tag_name')
           echo "Version du moteur : $TAG"
           gh release download "$TAG" -R ggml-org/llama.cpp -p "*bin-ubuntu-x64*" -D tmp
@@ -50,12 +46,6 @@ jobs:
           chmod +x bin/llama-server
       - name: Voix (Piper + whisper.cpp)
         run: bash scripts/get-voice.sh
-      - name: Moteur vocal whisper.cpp
-        run: |
-          git clone --depth 1 https://github.com/ggml-org/whisper.cpp
-          cmake -S whisper.cpp -B wb -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DCMAKE_BUILD_TYPE=Release
-          cmake --build wb --config Release --target whisper-cli -j4
-          find wb -type f \( -name "whisper-cli" -o -name "whisper-cli.exe" \) -exec cp {} bin/ \;
       - run: npm install
       - run: npx electron-builder --linux AppImage --publish never
       - uses: actions/upload-artifact@v4
@@ -80,12 +70,6 @@ jobs:
           chmod +x bin/llama-server
       - name: Voix (Piper + whisper.cpp)
         run: bash scripts/get-voice.sh
-      - name: Moteur vocal whisper.cpp
-        run: |
-          git clone --depth 1 https://github.com/ggml-org/whisper.cpp
-          cmake -S whisper.cpp -B wb -DBUILD_SHARED_LIBS=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DGGML_METAL_EMBED_LIBRARY=ON -DCMAKE_BUILD_TYPE=Release
-          cmake --build wb --config Release --target whisper-cli -j4
-          find wb -type f \( -name "whisper-cli" -o -name "whisper-cli.exe" \) -exec cp {} bin/ \;
       - run: npm install
       - run: npx electron-builder --mac dmg --arm64 --publish never
       - uses: actions/upload-artifact@v4
@@ -127,8 +111,12 @@ jobs:
             for f in ic_launcher ic_launcher_round ic_launcher_foreground; do convert build/icon.png -resize ${n}x${n} $d/$f.png; done
           done
           npx cap sync android
+          find android -name "*.gradle" -not -path "*/node_modules/*" -exec sed -i "s#mavenCentral()#maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }\n        mavenCentral()#g" {} +
       - name: APK
-        run: cd android && ./gradlew assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../umbra-ii.apk
+        run: |
+          cd android
+          for i in 1 2 3; do ./gradlew assembleDebug --no-daemon && break; echo "Nouvel essai ($i)"; sleep 40; done
+          cp app/build/outputs/apk/debug/app-debug.apk ../umbra-ii.apk
       - uses: actions/upload-artifact@v4
         with: { name: android, path: umbra-ii.apk }
 
