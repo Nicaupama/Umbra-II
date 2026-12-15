@@ -89,10 +89,27 @@ async function dl(url, dest) {
   await new Promise(res => f.end(res));
   fs.renameSync(tmp, dest);
 }
+// Voix personnalisée : un fichier .onnx (+ son .onnx.json) au format Piper, importé une fois.
+const customDir = () => path.join(vdir(), 'custom');
+const customOk = () => fs.existsSync(path.join(customDir(), 'custom.onnx')) && fs.existsSync(path.join(customDir(), 'custom.onnx.json'));
+ipcMain.handle('voice:import', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Choisis le fichier .onnx de ta voix (format Piper)', filters: [{ name: 'Voix Piper', extensions: ['onnx'] }], properties: ['openFile'] });
+  if (r.canceled) return { ok: false };
+  const src = r.filePaths[0], meta = src + '.json';
+  if (!fs.existsSync(meta)) return { ok: false, error: 'Il manque le fichier ' + path.basename(meta) + '. Mets-le dans le même dossier que le .onnx, puis recommence.' };
+  try {
+    fs.mkdirSync(customDir(), { recursive: true });
+    fs.copyFileSync(src, path.join(customDir(), 'custom.onnx')); fs.copyFileSync(meta, path.join(customDir(), 'custom.onnx.json'));
+    fs.writeFileSync(path.join(customDir(), 'name.txt'), path.basename(src).replace(/\.onnx$/, ''));
+    return { ok: true };
+  } catch (e) { return { ok: false, error: String(e.message || e) }; }
+});
+ipcMain.handle('voice:reset', () => { fs.rmSync(customDir(), { recursive: true, force: true }); return { ok: true }; });
 ipcMain.handle('voice:status', () => ({
   enginesStt: fs.existsSync(vexe('whisper-cli')), enginesTts: fs.existsSync(vexe('piper/piper')),
   stt: fs.existsSync(vexe('whisper-cli')) && fs.existsSync(path.join(vdir(), 'ggml-base.bin')),
-  tts: fs.existsSync(vexe('piper/piper')) && fs.existsSync(path.join(vdir(), 'fr_FR-siwis-medium.onnx.json')) }));
+  tts: fs.existsSync(vexe('piper/piper')) && (customOk() || fs.existsSync(path.join(vdir(), 'fr_FR-siwis-medium.onnx.json'))),
+  custom: customOk() ? fs.readFileSync(path.join(customDir(), 'name.txt'), 'utf8') : null }));
 ipcMain.handle('voice:install', async (_, kind) => {
   try { for (const [u, n] of VOICE.filter(v => v[2] === kind)) { const d = path.join(vdir(), n); if (!fs.existsSync(d)) await dl(u, d); } return { ok: true }; }
   catch (e) { return { ok: false, error: String(e.message || e) }; }
@@ -108,7 +125,7 @@ ipcMain.handle('voice:stt', (_, b64, lang) => new Promise(res => {
 }));
 ipcMain.handle('voice:tts', (_, text) => new Promise(res => {
   const out = path.join(app.getPath('temp'), 'umbra-tts-' + Date.now() + '.wav'), exe = vexe('piper/piper');
-  const p = spawn(exe, ['--model', path.join(vdir(), 'fr_FR-siwis-medium.onnx'), '--output_file', out], { windowsHide: true, cwd: path.dirname(exe) });
+  const p = spawn(exe, ['--model', customOk() ? path.join(customDir(), 'custom.onnx') : path.join(vdir(), 'fr_FR-siwis-medium.onnx'), '--output_file', out], { windowsHide: true, cwd: path.dirname(exe) });
   p.stdin.write(String(text).replace(/\s+/g, ' ') + '\n'); p.stdin.end();
   p.on('close', () => { try { const d = 'data:audio/wav;base64,' + fs.readFileSync(out).toString('base64'); fs.unlinkSync(out); res(d); } catch (e) { res(''); } });
   p.on('error', () => res(''));

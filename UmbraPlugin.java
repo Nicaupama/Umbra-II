@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.BatteryManager;
+import android.os.Build;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.*;
@@ -24,6 +25,9 @@ public class UmbraPlugin extends Plugin {
     JSObject o = new JSObject();
     o.put("ramGb", Math.round(mi.totalMem / 1073741824.0));
     o.put("cores", Runtime.getRuntime().availableProcessors());
+    o.put("model", Build.MANUFACTURER + " " + Build.MODEL);
+    o.put("abi", Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "?");
+    o.put("sdk", Build.VERSION.SDK_INT);
     boolean watch = x.getPackageManager().hasSystemFeature("android.hardware.type.watch");
     o.put("type", watch ? "watch" : (x.getResources().getConfiguration().smallestScreenWidthDp >= 600 ? "tablet" : "phone"));
     Intent i = x.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
@@ -61,7 +65,14 @@ public class UmbraPlugin extends Plugin {
       if (th > 0) { a.add("-t"); a.add(String.valueOf(th)); }
       proc = new ProcessBuilder(a).redirectErrorStream(true).start();
       final Process p = proc;
-      new Thread(() -> { try { byte[] b = new byte[4096]; while (p.getInputStream().read(b) >= 0) {} } catch (IOException e) {} }).start();
+      final StringBuilder log = new StringBuilder();
+      new Thread(() -> { try { byte[] b = new byte[2048]; int n; while ((n = p.getInputStream().read(b)) >= 0) { synchronized (log) { log.append(new String(b, 0, n)); if (log.length() > 1500) log.delete(0, log.length() - 1500); } } } catch (IOException e) {} }).start();
+      Thread.sleep(1500);
+      if (!p.isAlive()) {
+        String t; synchronized (log) { t = log.toString().trim(); }
+        res(c, false, "error", "le moteur s'est arrêté (code " + p.exitValue() + ") " + (t.length() > 300 ? t.substring(t.length() - 300) : t));
+        return;
+      }
       res(c, true, null, null);
     } catch (Exception e) { res(c, false, "error", String.valueOf(e.getMessage())); }
   }

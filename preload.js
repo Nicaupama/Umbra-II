@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('umbra', {
   voicePerm: () => ipc.invoke('voice:perm'),
   stt: (b, l) => ipc.invoke('voice:stt', b, l),
   tts: (t) => ipc.invoke('voice:tts', t),
+  voiceImport: () => ipc.invoke('voice:import'),
+  voiceReset: () => ipc.invoke('voice:reset'),
   getBin: (url) => ipc.invoke('net:bin', url),
   sources: () => ipc.invoke('sources:get'),
   openSources: () => ipc.invoke('sources:open'),
