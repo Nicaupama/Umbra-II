@@ -113,7 +113,7 @@ a{color:var(--ac)}.bd{font:11px var(--mono);margin-top:6px;color:var(--dim)}.bd.
 <progress id="sprog" value="0" max="1" hidden></progress><div class="hint" id="smsg">Aucun compte nécessaire. Si le téléchargement s’interrompt, relance : il reprend où il s’est arrêté.</div>
 </dialog>
 <script>
-const BUILD='15 déc. · d';
+const BUILD='15 déc. · e';
 const $=id=>document.getElementById(id),U=window.umbra;
 const DEF={url:'http://127.0.0.1:8080',sys:'Tu es Umbra II, un assistant local, concis et honnête. Réponds dans la langue de l’utilisateur.',temp:.7,ctx:4096};
 let S,chats,cur,ctl;
@@ -176,7 +176,7 @@ $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjec
 $('imp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const d=JSON.parse(await i.files[0].text());const ids=new Set(chats.map(c=>c.id));chats=[...chats,...d.filter(c=>c.id&&!ids.has(c.id))];save();render()}catch{alert('Fichier invalide')}};i.click()};
 // réglages
 const fill=()=>{$('read').checked=!!S.read;$('url').value=S.url;$('sys').value=S.sys;$('temp').value=S.temp;$('ctx').value=S.ctx;$('mode').value=S.mode||'auto'};
-$('cfg').onclick=async()=>{fill();$('ver').textContent='Version de l’interface : '+BUILD;$('env').textContent=U?'Moteur local : détection en cours…':'⚠ Partie native NON détectée : les modèles ne peuvent pas être installés depuis cet écran.';if(U&&U.device)U.device().then(d=>{$('env').textContent='Moteur local détecté · '+(d.model||d.platform)+' · '+d.ramGb+' Go de RAM'+(d.abi?' · '+d.abi:'')+(d.sdk?' · Android SDK '+d.sdk:'')}).catch(e=>{$('env').textContent='⚠ Moteur local : erreur ('+(e&&e.message||e)+')'});if(U){$('mdl').hidden=false;await refresh()}$('dlg').showModal()};
+$('cfg').onclick=async()=>{fill();$('ver').textContent='Version de l’interface : '+BUILD;$('env').textContent=U?'Moteur local : détection en cours…':'⚠ Partie native NON détectée : les modèles ne peuvent pas être installés depuis cet écran.';if(U&&U.device)U.device().then(d=>{$('env').textContent='Moteur local détecté · '+(d.model||d.platform)+' · '+d.ramGb+' Go de RAM'+(d.abi?' · '+d.abi:'')+(d.sdk?' · Android SDK '+d.sdk:'')}).catch(e=>{$('env').textContent='⚠ Moteur local : erreur ('+(e&&e.message||e)+')'});$('dlg').showModal();if(U){$('mdl').hidden=false;try{await refresh()}catch(e){$('env').textContent='⚠ Moteur local : erreur ('+(e&&e.message||e)+')'}}};
 $('ok').onclick=()=>{S={...S,read:$('read').checked,url:$('url').value||DEF.url,sys:$('sys').value,temp:$('temp').value,ctx:+$('ctx').value||4096,mode:$('mode').value};save();$('dlg').close()};
 async function refresh(){const m=await U.models();$('msel').innerHTML=m.length?m.map(x=>`<option>${esc(x)}</option>`).join(''):'<option value="">Aucun modèle — importe-en un ci-dessous</option>';
  const info=U.modelInfo?await U.modelInfo():[];
@@ -299,7 +299,8 @@ async function wiki(q){
  return out.slice(0,4);
 }
 function useModel(f,m){webMode=!!(m&&m.web);webUI();return U.start(f,PROF?PROF.ctx:S.ctx,PROF?PROF.threads:0).then(r=>{if(r&&r.ok===false)alert('Le moteur n’a pas démarré : '+(r.error||'raison inconnue'));return r})}
-async function boot(){
+async function boot(){try{await boot0()}catch(e){alert('Démarrage du moteur local impossible : '+(e&&e.message||e))}}
+async function boot0(){
  if(!U)return;
  const d=await U.device(),have=await U.models();CAT=d.catalog;
  const r=choose(d,CAT,S.mode||'auto'),b=d.battery||{};
@@ -351,16 +352,16 @@ let LIVE=[],AC=null;
 function stopLive(){LIVE.forEach(f=>f());LIVE=[];if(AC){try{AC.close()}catch{}AC=null}$('lamp').hidden=true;if(window._wl){try{window._wl.release()}catch{}window._wl=null}}
 $('lamp').onclick=stopLive;
 const toolsView=()=>`<div class="row" style="flex-wrap:wrap"><button data-l="#fff">🔦 Lampe blanche</button><button data-l="#c00">🔴 Lampe rouge</button><button data-l="sos">🆘 Flash SOS</button></div>
-<div class="row" style="flex-wrap:wrap;margin-top:10px"><button data-s="whistle">📣 Sifflet</button><button data-s="siren">🚨 Sirène</button><button data-s="stop">⏹ Stop son</button></div>
+<div class="row" style="flex-wrap:wrap;margin-top:10px"><button data-snd="whistle">📣 Sifflet</button><button data-snd="siren">🚨 Sirène</button><button data-snd="stop">⏹ Stop son</button></div>
 <div style="text-align:center;margin:26px 0"><div id="comp" style="font:600 40px var(--mono)">—</div><div id="cdir" class="hint">Boussole</div><div id="needle" style="width:6px;height:90px;margin:14px auto;background:linear-gradient(#ff6b7a 50%,var(--dim) 50%);border-radius:3px;opacity:.3"></div></div>
 <p class="hint">Touche l’écran pour éteindre la lampe. Baisse la luminosité si tu veux économiser la batterie. Le volume du sifflet dépend du volume de l’appareil.</p>`;
 function toolsBind(){
- document.querySelectorAll('[data-l]').forEach(b=>b.onclick=async()=>{const v=b.dataset.l,L=$('lamp');L.hidden=false;try{window._wl=await navigator.wakeLock.request('screen')}catch{}
+ $('ubody').querySelectorAll('[data-l]').forEach(b=>b.onclick=async()=>{const v=b.dataset.l,L=$('lamp');L.hidden=false;try{window._wl=await navigator.wakeLock.request('screen')}catch{}
   if(v!=='sos'){L.style.background=v;return}
   let alive=true,k=0;LIVE.push(()=>{alive=false});
   const seq=[[1,200],[0,200],[1,200],[0,200],[1,200],[0,600],[1,600],[0,200],[1,600],[0,200],[1,600],[0,600],[1,200],[0,200],[1,200],[0,200],[1,200],[0,1400]];
   (function step(){if(!alive)return;const[o,ms]=seq[k++%seq.length];L.style.background=o?'#fff':'#000';setTimeout(step,ms)})()});
- document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>sound(b.dataset.s));
+ $('ubody').querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>sound(b.dataset.snd));
  const N=['N','NE','E','SE','S','SO','O','NO'];let got=0;
  const h=e=>{let a=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.alpha!=null&&(e.absolute||e.type==='deviceorientationabsolute')?360-e.alpha:null);if(a==null)return;got=1;a=(a+360)%360;$('comp').textContent=Math.round(a)+'° '+N[Math.round(a/45)%8];$('needle').style.opacity=1;$('needle').style.transform='rotate('+(-a)+'deg)'};
  addEventListener('deviceorientationabsolute',h);addEventListener('deviceorientation',h);
