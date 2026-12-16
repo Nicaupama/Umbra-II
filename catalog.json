@@ -1,0 +1,74 @@
+[
+ {
+  "id": "q3-30b",
+  "name": "Qwen3 30B-A3B",
+  "tier": 9,
+  "sizeGb": 18.6,
+  "minRam": 26,
+  "web": false,
+  "url": "https://huggingface.co/Qwen/Qwen3-30B-A3B-GGUF/resolve/main/Qwen3-30B-A3B-Q4_K_M.gguf"
+ },
+ {
+  "id": "q3-8b",
+  "name": "Qwen3 8B",
+  "tier": 8,
+  "sizeGb": 5.0,
+  "minRam": 12,
+  "web": false,
+  "url": "https://huggingface.co/Qwen/Qwen3-8B-GGUF/resolve/main/Qwen3-8B-Q4_K_M.gguf"
+ },
+ {
+  "id": "q3-4b",
+  "name": "Qwen3 4B",
+  "tier": 7,
+  "sizeGb": 2.5,
+  "minRam": 6,
+  "web": false,
+  "url": "https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf"
+ },
+ {
+  "id": "phi4-mini",
+  "name": "Phi-4 Mini 3.8B",
+  "tier": 6,
+  "sizeGb": 2.5,
+  "minRam": 6,
+  "web": false,
+  "url": "https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF/resolve/main/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"
+ },
+ {
+  "id": "q3-1.7b-q8",
+  "name": "Qwen3 1.7B (qualité)",
+  "tier": 5,
+  "sizeGb": 1.8,
+  "minRam": 4,
+  "web": true,
+  "url": "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q8_0.gguf"
+ },
+ {
+  "id": "q3-1.7b-q4",
+  "name": "Qwen3 1.7B (léger)",
+  "tier": 4,
+  "sizeGb": 1.1,
+  "minRam": 3,
+  "web": true,
+  "url": "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf"
+ },
+ {
+  "id": "smollm2",
+  "name": "SmolLM2 1.7B",
+  "tier": 3,
+  "sizeGb": 1.1,
+  "minRam": 3,
+  "web": true,
+  "url": "https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF/resolve/main/smollm2-1.7b-instruct-q4_k_m.gguf"
+ },
+ {
+  "id": "q3-0.6b",
+  "name": "Qwen3 0.6B (ultra léger)",
+  "tier": 2,
+  "sizeGb": 0.65,
+  "minRam": 3,
+  "web": true,
+  "url": "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
+ }
+]
